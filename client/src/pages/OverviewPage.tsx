@@ -9,14 +9,17 @@ import {
   TrendingDown,
   TrendingUp,
 } from 'lucide-react';
-import { useCallback, useEffect, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { DeleteConfirmDialog } from '@/components/DeleteConfirmDialog';
 import { MetricCard } from '@/components/MetricCard';
 import { ReadingDialog } from '@/components/ReadingDialog';
 import { SlotGridSkeleton } from '@/components/Skeletons';
 import { SlotCard } from '@/components/SlotCard';
+import { StaticProgressFallback } from '@/components/three/StaticProgressFallback';
 import { useToast } from '@/components/Toast';
+
+const ProgressOrbScene = lazy(() => import('@/components/three/ProgressOrbScene'));
 import { Button } from '@/components/ui/Button';
 import { useAuth } from '@/context/AuthContext';
 import { api, ApiError } from '@/lib/api';
@@ -44,6 +47,7 @@ export function OverviewPage() {
 
   const [deletingTarget, setDeletingTarget] = useState<GlucoseReading | null>(null);
   const [deleting, setDeleting] = useState(false);
+  const [savePulseKey, setSavePulseKey] = useState(0);
 
   const loadDate = useCallback(async (date: string) => {
     setLoading(true);
@@ -105,6 +109,7 @@ export function OverviewPage() {
     } else {
       await loadDate(selectedDate);
     }
+    setSavePulseKey((k) => k + 1);
   }
 
   async function handleConfirmDelete(reading: GlucoseReading) {
@@ -217,23 +222,45 @@ export function OverviewPage() {
         </div>
 
         <div className="flex items-center gap-3">
-          <span className="text-xs font-medium text-ink-secondary tabular-nums whitespace-nowrap">
-            {completedCount} of 4 slots logged
-          </span>
-          <div
-            className="h-2 w-28 overflow-hidden rounded-full bg-surface-muted"
-            role="progressbar"
-            aria-valuenow={completedCount}
-            aria-valuemin={0}
-            aria-valuemax={4}
-            aria-label="Daily slots logged"
-          >
-            <motion.div
-              className="h-full rounded-full bg-sage"
-              initial={false}
-              animate={{ width: `${(completedCount / 4) * 100}%` }}
-              transition={{ duration: 0.3, ease: 'easeOut' }}
-            />
+          <div className="h-[68px] w-[68px] shrink-0">
+            <Suspense
+              fallback={
+                <StaticProgressFallback
+                  completedSlots={(data?.slots ?? []).map((s) => Boolean(s.reading))}
+                  className="h-[68px] w-[68px]"
+                />
+              }
+            >
+              <ProgressOrbScene
+                completedSlots={
+                  data?.slots
+                    ? data.slots.map((s) => Boolean(s.reading))
+                    : [false, false, false, false]
+                }
+                pulseKey={savePulseKey}
+                className="h-[68px] w-[68px]"
+              />
+            </Suspense>
+          </div>
+          <div className="flex flex-col gap-1.5">
+            <span className="text-xs font-medium text-ink-secondary tabular-nums whitespace-nowrap">
+              {completedCount} of 4 slots logged
+            </span>
+            <div
+              className="h-2 w-28 overflow-hidden rounded-full bg-surface-muted"
+              role="progressbar"
+              aria-valuenow={completedCount}
+              aria-valuemin={0}
+              aria-valuemax={4}
+              aria-label="Daily slots logged"
+            >
+              <motion.div
+                className="h-full rounded-full bg-sage"
+                initial={false}
+                animate={{ width: `${(completedCount / 4) * 100}%` }}
+                transition={{ duration: 0.3, ease: 'easeOut' }}
+              />
+            </div>
           </div>
         </div>
       </section>

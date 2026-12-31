@@ -1,13 +1,16 @@
 import * as Label from '@radix-ui/react-label';
 import { motion } from 'framer-motion';
 import { AlertCircle, ArrowRight, Check } from 'lucide-react';
-import { useState, type FormEvent } from 'react';
+import { lazy, Suspense, useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { BrandLogo } from '@/components/BrandLogo';
+import { StaticMeterFallback } from '@/components/three/StaticMeterFallback';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { useAuth } from '@/context/AuthContext';
 import { ApiError } from '@/lib/api';
+
+const HeroMeterScene = lazy(() => import('@/components/three/HeroMeterScene'));
 
 const DEMO_EMAIL = 'demo@sweety.example';
 const DEMO_PASSWORD = 'DemoUser123!';
@@ -54,31 +57,39 @@ export function LoginPage() {
   return (
     <div className="grid min-h-screen bg-canvas lg:grid-cols-[1.05fr_1fr]">
       {/* Editorial left brand panel on desktop */}
-      <div className="hidden flex-col justify-between border-r border-border bg-[#F2EFE8] p-12 lg:flex">
+      <div className="hidden flex-col justify-between border-r border-border bg-[#F2EFE8] p-10 lg:flex xl:p-12">
         <BrandLogo size="lg" showTagline />
 
-        <div className="max-w-md space-y-6">
-          <h1 className="text-[36px] font-semibold leading-[1.15] tracking-[-0.035em] text-ink">
-            Calm daily tracking for your blood glucose log.
-          </h1>
-          <p className="text-[15px] leading-relaxed text-ink-secondary">
-            Record four structured daily time slots, review clear averages and trends, and keep
-            your history private and organized in one place.
-          </p>
-          <ul className="space-y-3 pt-2 text-sm text-ink-secondary">
-            {[
-              'Four daily slots: Fasting, Before Lunch, Before Dinner, Bedtime',
-              'Daily, month-to-date, and previous calendar month reports',
-              'Account-scoped storage with CSV export for personal records',
-            ].map((item) => (
-              <li key={item} className="flex items-start gap-2.5">
-                <span className="mt-0.5 inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-sage-soft text-sage">
-                  <Check className="h-3 w-3" />
-                </span>
-                <span>{item}</span>
-              </li>
-            ))}
-          </ul>
+        <div className="my-auto flex flex-col items-start gap-6 py-4">
+          <div className="relative flex h-[312px] w-full max-w-[440px] items-center justify-center self-center rounded-3xl border border-border/80 bg-gradient-to-b from-[#FAF8F4] to-[#EAE5DA]/60 shadow-[inset_0_1px_0_rgba(255,255,255,0.85)]">
+            <Suspense fallback={<StaticMeterFallback className="h-[260px] w-[260px]" />}>
+              <HeroMeterScene className="h-[312px] w-full" />
+            </Suspense>
+          </div>
+
+          <div className="max-w-md space-y-3">
+            <h1 className="text-[32px] font-semibold leading-[1.16] tracking-[-0.035em] text-ink xl:text-[36px]">
+              Calm daily tracking for your blood glucose log.
+            </h1>
+            <p className="text-[14px] leading-relaxed text-ink-secondary">
+              Record four structured daily time slots, review clear averages and trends, and keep
+              your history private and organized in one place.
+            </p>
+            <ul className="space-y-2 pt-1 text-xs text-ink-secondary">
+              {[
+                'Four daily slots: Fasting, Before Lunch, Before Dinner, Bedtime',
+                'Daily, month-to-date, and previous calendar month reports',
+                'Account-scoped storage with CSV export for personal records',
+              ].map((item) => (
+                <li key={item} className="flex items-start gap-2">
+                  <span className="mt-0.5 inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-sage-soft text-sage">
+                    <Check className="h-2.5 w-2.5" />
+                  </span>
+                  <span>{item}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
         </div>
 
         <p className="text-xs text-ink-tertiary">
@@ -87,9 +98,14 @@ export function LoginPage() {
       </div>
 
       {/* Sign in form column */}
-      <div className="flex flex-col items-center justify-center px-5 py-10 sm:px-8">
-        <div className="mb-8 lg:hidden">
+      <div className="flex flex-col items-center justify-center px-5 py-8 sm:px-8">
+        <div className="mb-4 flex flex-col items-center gap-2 lg:hidden">
           <BrandLogo size="lg" />
+          <div className="h-[172px] w-[200px]">
+            <Suspense fallback={<StaticMeterFallback className="h-[172px] w-[172px]" />}>
+              <HeroMeterScene compact className="h-[172px] w-[200px]" />
+            </Suspense>
+          </div>
         </div>
 
         <motion.div

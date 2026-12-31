@@ -20,6 +20,9 @@
   "devDependencies": {
     "concurrently": "^9.1.2"
   },
+  "overrides": {
+    "@types/three": "0.174.0"
+  },
   "engines": {
     "node": ">=20.0.0"
   }

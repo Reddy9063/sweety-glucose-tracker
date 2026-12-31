@@ -19,13 +19,17 @@ Many people tracking blood glucose rely on notebooks, spreadsheets, or cluttered
 
 ## 2. Screenshots & Feature Walkthrough
 
-### Sign in (Desktop)
-Balanced split layout with the Sweety droplet wordmark, calm overview bullets, and a one-click helper to populate the synthetic demo account (`demo@sweety.example`).
+### Sign in (Desktop & Mobile — Interactive 3D Glucose Meter Hero)
+Balanced split layout featuring a lazy-loaded, procedural **Three.js / React Three Fiber** glucose meter with a sliding test strip, gold contact traces, floating glossy teardrop, soft studio contact shadows, entrance assembly, and pointer parallax. Falls back seamlessly to a matching crisp SVG illustration if WebGL is unavailable.
 
-![Sweety Login Page](docs/screenshots/login-desktop.png)
+![Sweety Login Page with 3D Glucose Meter](docs/screenshots/login-desktop.png)
 
-### Overview — Daily Four-Slot Dashboard (Desktop & Mobile)
-Displays the selected date picker (future dates blocked), daily completion progress bar (`2 of 4 slots logged`), four prominent daily slots with distinct **Recorded** vs **Empty** states, and a compact selected-day summary row.
+<p align="center">
+  <img src="docs/screenshots/login-3d-mobile.png" alt="Sweety Mobile Login with 3D Meter" width="290" />
+</p>
+
+### Overview — Daily Four-Slot Dashboard with 3D Progress Dial (Desktop & Mobile)
+Displays the selected date picker (future dates blocked), a compact **3D daily 4-slot progress orb** (with subtle time-of-day lighting shift and expanding save ripple), accessible HTML progress bar, four prominent daily slots with distinct **Recorded** vs **Empty** states, and a compact selected-day summary row.
 
 ![Sweety Overview Desktop](docs/screenshots/overview-desktop.png)
 
@@ -56,6 +60,7 @@ Segmented tabs switch between **Daily**, **Month-to-Date**, and **Previous Month
 | Frontend | **React 19**, **Vite 6**, **TypeScript** | Fast HMR, strict type safety across API contracts, and a clean component model. |
 | Styling & UI | **Tailwind CSS v4**, **Radix UI** (`Dialog`, `AlertDialog`, `Select`, `Tabs`, `Label`), **class-variance-authority** | Custom warm alabaster & sage-teal token system with accessible keyboard focus traps, ARIA semantics, and crisp cross-browser dropdown rendering. |
 | Motion & Data Viz | **Framer Motion**, **Recharts**, **Lucide React** | Subtle purposeful transitions honoring `prefers-reduced-motion`, responsive SVG trend charts, and consistent iconography. |
+| 3D Visuals | **Three.js**, **React Three Fiber v9**, **Drei v10** | Procedural tactile glucose meter, test strip, droplet, and 4-slot progress orb with matte studio materials, local procedural lighting (`Lightformer`, zero external HDR fetches), lazy code-splitting, and graceful static SVG fallbacks. |
 | Backend | **Node.js 20+**, **Express 4**, **TypeScript** | Lightweight, explicit REST architecture with clean middleware composition (`helmet`, `cors`, `express-rate-limit`, `cookie-parser`). |
 | Validation | **Zod** | Single authoritative runtime schema validation for env vars, request bodies, query params, and UUID path params. |
 | Auth & Security | **bcryptjs**, **jsonwebtoken** (HS256) | Pure-JS password hashing (no native build issues) + signed JWT accepted via both `HttpOnly` cookie and `Authorization: Bearer` header. |
@@ -151,6 +156,14 @@ sweety-glucose-tracker/
         ├── lib/                          # api.ts, date.ts, slots.ts, utils.ts
         ├── components/
         │   ├── ui/                       # Customized Button, Input, Textarea, Radix Select
+        │   ├── three/                    # Lazy procedural 3D scenes & static SVG fallbacks
+        │   │   ├── GlucoseMeterModel.tsx # Beveled meter, test strip, LatheGeometry droplet
+        │   │   ├── HeroMeterScene.tsx    # Login/signup hero w/ parallax & studio lighting
+        │   │   ├── ProgressOrbScene.tsx  # 4-slot progress dial w/ save ripple & mood tint
+        │   │   ├── StaticMeterFallback.tsx
+        │   │   ├── StaticProgressFallback.tsx
+        │   │   ├── SceneErrorBoundary.tsx
+        │   │   └── webgl.ts              # WebGL probe, reduced-motion & viewport hooks
         │   ├── AppShell.tsx              # 264px desktop sidebar + mobile bottom tab nav
         │   ├── BrandLogo.tsx             # Sweety wordmark + geometric droplet SVG
         │   ├── ProtectedRoute.tsx
@@ -448,7 +461,15 @@ npm test
 - **CSV Export (`GET /api/readings/export`):** Download all or filtered readings directly from the **Readings** page as `sweety-readings.csv`. Neutralizes spreadsheet formula injection by prefixing values starting with `=`, `+`, `-`, `@`, `\t`, or `\r` with `'`.
 - **Interactive Swagger UI (`/api/docs`):** Live OpenAPI 3.0.3 documentation served directly by the Express API.
 - **Responsive Slot Breakdown & Accessible Charts:** Recharts daily bar chart and monthly spline area chart with hover tooltips, `aria-label` descriptions, and mobile-specific stacked cards with zero horizontal overflow.
+- **Interactive 3D Healthcare Identity (Phase 5):** Procedural Three.js / React Three Fiber glucose meter (`HeroMeterScene`) on `/login` and `/register`, plus a compact 3D daily 4-slot progress dial (`ProgressOrbScene`) with save-confirmation ripple and subtle day-to-night ambient tint on `/`.
 - **Synthetic Demo Quick-Fill:** One-click `"Use demo"` button on `/login` for fast reviewer exploration.
+
+### 3D Design, Performance & Accessibility Choices
+- **Procedural geometry (no external `.glb` or HDR fetches):** Blender was not available locally, so every object is built procedurally in `client/src/components/three/`: beveled `ExtrudeGeometry` ceramic body, anodized side button, tactile ring button, test strip with metallic gold contact traces, `LatheGeometry` organic teardrop, and an abstract procedural `CanvasTexture` OLED screen motif (no numeric readings or clinical labels rendered inside WebGL).
+- **Local studio lighting:** Uses `<Environment resolution={64} frames={1}>` with procedural `<Lightformer>` panels + soft `<ContactShadows>` — zero remote CDN HDR requests, zero console/network warnings.
+- **Lazy loading & chunk splitting:** Both 3D scenes load via `React.lazy` + `Suspense` and Vite `manualChunks` (`index.js`: `~89 kB` gzipped; `HeroMeterScene`: `~3.25 kB`; `ProgressOrbScene`: `~1.60 kB`; `three-vendor`: `~323 kB` fetched only when a 3D scene mounts).
+- **Performance & power guards:** Clamped `dpr={[1, 1.5]}`, `IntersectionObserver` pauses continuous rendering when offscreen (`frameloop="demand"`), and geometries/textures are explicitly disposed on unmount.
+- **Accessibility & resilience:** All canvases are marked `aria-hidden="true"` while every reading, progress counter, form, and chart remains accessible HTML. Respects `prefers-reduced-motion` (static poised composition with `frameloop="demand"`). Wrapped in `SceneErrorBoundary` + `supportsWebGL()` detection with bespoke static SVG fallbacks (`StaticMeterFallback`, `StaticProgressFallback`).
 
 ---
 
