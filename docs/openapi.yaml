@@ -1,0 +1,657 @@
+openapi: 3.0.3
+info:
+  title: Sweety Glucose Tracker API
+  version: 1.0.0
+  description: >
+    REST API for Sweety, a personal daily blood glucose logging and reporting
+    web application. Tracks values in mg/dL across four daily time slots
+    (Fasting, Before Lunch, Before Dinner, Bedtime). For personal record-keeping
+    only; does not provide medical advice or diagnoses.
+servers:
+  - url: http://localhost:4000
+    description: Local development server
+tags:
+  - name: Health
+  - name: Auth
+  - name: Readings
+  - name: Reports
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+    cookieAuth:
+      type: apiKey
+      in: cookie
+      name: sweety_token
+  schemas:
+    ErrorResponse:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: object
+          required: [code, message]
+          properties:
+            code:
+              type: string
+              example: VALIDATION_ERROR
+            message:
+              type: string
+              example: Glucose value must be at least 20 mg/dL.
+            details:
+              type: object
+              additionalProperties: true
+    TimeSlot:
+      type: string
+      enum: [FASTING, BEFORE_LUNCH, BEFORE_DINNER, BEDTIME]
+    PublicUser:
+      type: object
+      required: [id, name, email, createdAt]
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+          example: Maya Patel
+        email:
+          type: string
+          format: email
+          example: maya@example.com
+        createdAt:
+          type: string
+          format: date-time
+    AuthResponse:
+      type: object
+      required: [user, token]
+      properties:
+        user:
+          $ref: '#/components/schemas/PublicUser'
+        token:
+          type: string
+          description: Signed HS256 JWT (also set as an HttpOnly cookie).
+    GlucoseReading:
+      type: object
+      required: [id, readingDate, timeSlot, valueMgDl, notes, createdAt, updatedAt]
+      properties:
+        id:
+          type: string
+          format: uuid
+        readingDate:
+          type: string
+          format: date
+          example: '2026-12-31'
+        timeSlot:
+          $ref: '#/components/schemas/TimeSlot'
+        valueMgDl:
+          type: integer
+          minimum: 20
+          maximum: 600
+          example: 105
+        notes:
+          type: string
+          nullable: true
+          maxLength: 500
+          example: Morning walk before logging.
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+    DailySlotEntry:
+      type: object
+      required: [timeSlot, label, reading]
+      properties:
+        timeSlot:
+          $ref: '#/components/schemas/TimeSlot'
+        label:
+          type: string
+          example: Fasting
+        reading:
+          allOf:
+            - $ref: '#/components/schemas/GlucoseReading'
+          nullable: true
+    ReportMetrics:
+      type: object
+      required: [average, lowest, highest, count]
+      properties:
+        average:
+          type: number
+          nullable: true
+          example: 108.5
+        lowest:
+          type: integer
+          nullable: true
+          example: 88
+        highest:
+          type: integer
+          nullable: true
+          example: 132
+        count:
+          type: integer
+          example: 4
+    SlotBreakdown:
+      allOf:
+        - $ref: '#/components/schemas/ReportMetrics'
+        - type: object
+          required: [timeSlot, label]
+          properties:
+            timeSlot:
+              $ref: '#/components/schemas/TimeSlot'
+            label:
+              type: string
+    DailyTrendPoint:
+      allOf:
+        - $ref: '#/components/schemas/ReportMetrics'
+        - type: object
+          required: [date]
+          properties:
+            date:
+              type: string
+              format: date
+    ReportResponse:
+      type: object
+      required: [type, label, unit, startDate, endDate, metrics, slotBreakdown, trend]
+      properties:
+        type:
+          type: string
+          enum: [daily, month-to-date, previous-month]
+        label:
+          type: string
+        unit:
+          type: string
+          enum: [mg/dL]
+        startDate:
+          type: string
+          format: date
+        endDate:
+          type: string
+          format: date
+        metrics:
+          $ref: '#/components/schemas/ReportMetrics'
+        slotBreakdown:
+          type: array
+          items:
+            $ref: '#/components/schemas/SlotBreakdown'
+        trend:
+          type: array
+          items:
+            $ref: '#/components/schemas/DailyTrendPoint'
+        readings:
+          type: array
+          description: Included on daily reports.
+          items:
+            $ref: '#/components/schemas/GlucoseReading'
+    CreateReadingRequest:
+      type: object
+      required: [readingDate, timeSlot, valueMgDl]
+      properties:
+        readingDate:
+          type: string
+          format: date
+          example: '2026-12-31'
+        timeSlot:
+          $ref: '#/components/schemas/TimeSlot'
+        valueMgDl:
+          type: integer
+          minimum: 20
+          maximum: 600
+          example: 104
+        notes:
+          type: string
+          nullable: true
+          maxLength: 500
+    UpdateReadingRequest:
+      type: object
+      properties:
+        readingDate:
+          type: string
+          format: date
+        timeSlot:
+          $ref: '#/components/schemas/TimeSlot'
+        valueMgDl:
+          type: integer
+          minimum: 20
+          maximum: 600
+        notes:
+          type: string
+          nullable: true
+          maxLength: 500
+paths:
+  /api/health:
+    get:
+      tags: [Health]
+      summary: Service and database health check
+      responses:
+        '200':
+          description: Healthy
+        '503':
+          description: Database unavailable
+  /api/auth/register:
+    post:
+      tags: [Auth]
+      summary: Register a new user account
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name, email, password]
+              properties:
+                name:
+                  type: string
+                  minLength: 2
+                  maxLength: 120
+                email:
+                  type: string
+                  format: email
+                password:
+                  type: string
+                  minLength: 8
+                  maxLength: 128
+      responses:
+        '201':
+          description: Account created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthResponse'
+        '400':
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: Email already registered
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /api/auth/login:
+    post:
+      tags: [Auth]
+      summary: Log in with email and password
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, password]
+              properties:
+                email:
+                  type: string
+                  format: email
+                password:
+                  type: string
+      responses:
+        '200':
+          description: Authenticated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthResponse'
+        '401':
+          description: Invalid credentials
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /api/auth/logout:
+    post:
+      tags: [Auth]
+      summary: Clear authentication cookie
+      responses:
+        '200':
+          description: Logged out
+  /api/auth/me:
+    get:
+      tags: [Auth]
+      summary: Get current authenticated user profile
+      security:
+        - bearerAuth: []
+        - cookieAuth: []
+      responses:
+        '200':
+          description: Current user
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  user:
+                    $ref: '#/components/schemas/PublicUser'
+        '401':
+          description: Unauthorized
+  /api/readings:
+    get:
+      tags: [Readings]
+      summary: List readings for the authenticated user
+      security:
+        - bearerAuth: []
+        - cookieAuth: []
+      parameters:
+        - in: query
+          name: date
+          schema:
+            type: string
+            format: date
+        - in: query
+          name: from
+          schema:
+            type: string
+            format: date
+        - in: query
+          name: to
+          schema:
+            type: string
+            format: date
+        - in: query
+          name: slot
+          schema:
+            $ref: '#/components/schemas/TimeSlot'
+        - in: query
+          name: search
+          schema:
+            type: string
+            maxLength: 100
+        - in: query
+          name: sort
+          schema:
+            type: string
+            enum: [newest, oldest, highest, lowest]
+            default: newest
+        - in: query
+          name: page
+          schema:
+            type: integer
+            minimum: 1
+            default: 1
+        - in: query
+          name: limit
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 200
+            default: 20
+      responses:
+        '200':
+          description: Paginated list of readings
+        '400':
+          description: Invalid query or date range
+        '401':
+          description: Unauthorized
+    post:
+      tags: [Readings]
+      summary: Create a new glucose reading
+      security:
+        - bearerAuth: []
+        - cookieAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateReadingRequest'
+      responses:
+        '201':
+          description: Reading created
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  reading:
+                    $ref: '#/components/schemas/GlucoseReading'
+        '400':
+          description: Validation error, out-of-range value, or future date
+        '401':
+          description: Unauthorized
+        '409':
+          description: Duplicate reading for the same date and time slot
+  /api/readings/export:
+    get:
+      tags: [Readings]
+      summary: Export filtered readings as CSV
+      security:
+        - bearerAuth: []
+        - cookieAuth: []
+      parameters:
+        - in: query
+          name: date
+          schema:
+            type: string
+            format: date
+        - in: query
+          name: from
+          schema:
+            type: string
+            format: date
+        - in: query
+          name: to
+          schema:
+            type: string
+            format: date
+        - in: query
+          name: slot
+          schema:
+            $ref: '#/components/schemas/TimeSlot'
+        - in: query
+          name: search
+          schema:
+            type: string
+      responses:
+        '200':
+          description: CSV file download
+          content:
+            text/csv:
+              schema:
+                type: string
+        '401':
+          description: Unauthorized
+  /api/readings/date/{date}:
+    get:
+      tags: [Readings]
+      summary: Get all four ordered daily slots for a calendar date
+      security:
+        - bearerAuth: []
+        - cookieAuth: []
+      parameters:
+        - in: path
+          name: date
+          required: true
+          schema:
+            type: string
+            format: date
+      responses:
+        '200':
+          description: Ordered four-slot daily view
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  date:
+                    type: string
+                    format: date
+                  completedCount:
+                    type: integer
+                  slots:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/DailySlotEntry'
+        '400':
+          description: Invalid date format
+        '401':
+          description: Unauthorized
+  /api/readings/{id}:
+    get:
+      tags: [Readings]
+      summary: Get a single reading by ID
+      security:
+        - bearerAuth: []
+        - cookieAuth: []
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Reading found
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  reading:
+                    $ref: '#/components/schemas/GlucoseReading'
+        '400':
+          description: Invalid UUID
+        '401':
+          description: Unauthorized
+        '404':
+          description: Reading not found or not owned by user
+    put:
+      tags: [Readings]
+      summary: Update an existing reading
+      security:
+        - bearerAuth: []
+        - cookieAuth: []
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateReadingRequest'
+      responses:
+        '200':
+          description: Reading updated
+        '400':
+          description: Validation error or future date
+        '401':
+          description: Unauthorized
+        '404':
+          description: Reading not found or not owned by user
+        '409':
+          description: Target date and time slot already occupied
+    delete:
+      tags: [Readings]
+      summary: Delete a reading
+      security:
+        - bearerAuth: []
+        - cookieAuth: []
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Reading deleted
+        '400':
+          description: Invalid UUID
+        '401':
+          description: Unauthorized
+        '404':
+          description: Reading not found or not owned by user
+  /api/reports/daily:
+    get:
+      tags: [Reports]
+      summary: Get daily summary report
+      security:
+        - bearerAuth: []
+        - cookieAuth: []
+      parameters:
+        - in: query
+          name: date
+          schema:
+            type: string
+            format: date
+          description: Defaults to today in APP_TIMEZONE. Future dates rejected.
+      responses:
+        '200':
+          description: Daily report
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  report:
+                    $ref: '#/components/schemas/ReportResponse'
+        '400':
+          description: Invalid or future date
+        '401':
+          description: Unauthorized
+  /api/reports/month-to-date:
+    get:
+      tags: [Reports]
+      summary: Get month-to-date summary report
+      security:
+        - bearerAuth: []
+        - cookieAuth: []
+      parameters:
+        - in: query
+          name: asOf
+          schema:
+            type: string
+            format: date
+          description: End date (defaults to today). Range is first of that month through asOf.
+      responses:
+        '200':
+          description: Month-to-date report
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  report:
+                    $ref: '#/components/schemas/ReportResponse'
+        '400':
+          description: Invalid or future date
+        '401':
+          description: Unauthorized
+  /api/reports/previous-month:
+    get:
+      tags: [Reports]
+      summary: Get previous calendar month summary report
+      security:
+        - bearerAuth: []
+        - cookieAuth: []
+      parameters:
+        - in: query
+          name: asOf
+          schema:
+            type: string
+            format: date
+          description: Reference date (defaults to today). Covers the full prior calendar month.
+      responses:
+        '200':
+          description: Previous calendar month report
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  report:
+                    $ref: '#/components/schemas/ReportResponse'
+        '400':
+          description: Invalid or future date
+        '401':
+          description: Unauthorized
