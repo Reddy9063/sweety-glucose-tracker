@@ -26,7 +26,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   return (
     <div className="min-h-screen bg-canvas text-ink">
       {/* Desktop compact sidebar */}
-      <aside className="hidden lg:fixed lg:inset-y-0 lg:left-0 lg:flex lg:w-[236px] lg:flex-col lg:border-r lg:border-border lg:bg-surface">
+      <aside className="hidden lg:fixed lg:inset-y-0 lg:left-0 lg:flex lg:w-[264px] lg:flex-col lg:border-r lg:border-border lg:bg-surface">
         <div className="flex h-[72px] items-center px-5">
           <BrandLogo showTagline />
         </div>
@@ -73,8 +73,8 @@ export function AppShell({ children }: { children: ReactNode }) {
           </a>
         </div>
 
-        <div className="border-t border-border p-3.5">
-          <div className="flex items-center gap-3 rounded-xl px-1.5 py-1">
+        <div className="border-t border-border p-3">
+          <div className="flex items-center gap-2.5 rounded-xl px-1 py-1">
             <div
               className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-surface-muted text-xs font-semibold text-ink-secondary"
               aria-hidden="true"
@@ -119,7 +119,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       </header>
 
       {/* Main content area */}
-      <div className="flex min-h-screen flex-col lg:pl-[236px]">
+      <div className="flex min-h-screen flex-col lg:pl-[264px]">
         <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-6 pb-24 sm:px-6 lg:px-10 lg:py-8 lg:pb-10">
           {children}
         </main>

@@ -16,6 +16,7 @@ import { TableSkeleton } from '@/components/Skeletons';
 import { useToast } from '@/components/Toast';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
+import { Select } from '@/components/ui/Select';
 import { api, ApiError } from '@/lib/api';
 import { formatReadableDate, getLocalTodayString } from '@/lib/date';
 import { ORDERED_SLOTS, SLOT_META } from '@/lib/slots';
@@ -169,71 +170,97 @@ export function ReadingsPage() {
         aria-label="Filter readings"
         className="rounded-2xl border border-border bg-surface p-4 space-y-3"
       >
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-[1.4fr_1fr_0.9fr_0.9fr_0.9fr]">
-          <div className="relative">
-            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-tertiary" />
-            <Input
-              aria-label="Search readings"
-              placeholder="Search notes, value, or date..."
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              className="pl-9"
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-12">
+          <div className="space-y-1 sm:col-span-2 lg:col-span-4">
+            <label htmlFor="filter-search" className="block text-[11px] font-medium text-ink-tertiary">
+              Search
+            </label>
+            <div className="relative">
+              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-tertiary" />
+              <Input
+                id="filter-search"
+                aria-label="Search readings"
+                placeholder="Notes, value, or date..."
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                className="pl-9"
+              />
+            </div>
+          </div>
+
+          <div className="space-y-1 lg:col-span-2">
+            <label htmlFor="filter-slot" className="block text-[11px] font-medium text-ink-tertiary">
+              Time slot
+            </label>
+            <Select
+              id="filter-slot"
+              ariaLabel="Filter by time slot"
+              value={slot || 'ALL'}
+              onValueChange={(value) => {
+                setSlot(value === 'ALL' ? '' : (value as TimeSlot));
+                setPage(1);
+              }}
+              options={[
+                { value: 'ALL', label: 'All slots' },
+                ...ORDERED_SLOTS.map((s) => ({ value: s.value, label: s.label })),
+              ]}
             />
           </div>
 
-          <select
-            aria-label="Filter by time slot"
-            value={slot}
-            onChange={(e) => {
-              setSlot(e.target.value as TimeSlot | '');
-              setPage(1);
-            }}
-            className="h-10 rounded-lg border border-border bg-surface px-3 text-sm text-ink focus:border-sage focus:outline-none focus:ring-2 focus:ring-sage/15"
-          >
-            <option value="">All time slots</option>
-            {ORDERED_SLOTS.map((s) => (
-              <option key={s.value} value={s.value}>
-                {s.label}
-              </option>
-            ))}
-          </select>
+          <div className="space-y-1 lg:col-span-2">
+            <label htmlFor="filter-from" className="block text-[11px] font-medium text-ink-tertiary">
+              From date
+            </label>
+            <Input
+              id="filter-from"
+              type="date"
+              max={today}
+              aria-label="From date"
+              value={from}
+              onChange={(e) => {
+                setFrom(e.target.value);
+                setPage(1);
+              }}
+            />
+          </div>
 
-          <Input
-            type="date"
-            max={today}
-            aria-label="From date"
-            value={from}
-            onChange={(e) => {
-              setFrom(e.target.value);
-              setPage(1);
-            }}
-          />
+          <div className="space-y-1 lg:col-span-2">
+            <label htmlFor="filter-to" className="block text-[11px] font-medium text-ink-tertiary">
+              To date
+            </label>
+            <Input
+              id="filter-to"
+              type="date"
+              max={today}
+              aria-label="To date"
+              value={to}
+              onChange={(e) => {
+                setTo(e.target.value);
+                setPage(1);
+              }}
+            />
+          </div>
 
-          <Input
-            type="date"
-            max={today}
-            aria-label="To date"
-            value={to}
-            onChange={(e) => {
-              setTo(e.target.value);
-              setPage(1);
-            }}
-          />
-
-          <select
-            aria-label="Sort readings"
-            value={sort}
-            onChange={(e) => {
-              setSort(e.target.value as typeof sort);
-              setPage(1);
-            }}
-            className="h-10 rounded-lg border border-border bg-surface px-3 text-sm text-ink focus:border-sage focus:outline-none focus:ring-2 focus:ring-sage/15"
-          >
-            <option value="newest">Newest first</option>
-            <option value="oldest">Oldest first</option>
-            <option value="highest">Highest value</option>
-            <option value="lowest">Lowest value</option>
-          </select>
+          <div className="space-y-1 sm:col-span-2 lg:col-span-2">
+            <label htmlFor="filter-sort" className="block text-[11px] font-medium text-ink-tertiary">
+              Sort by
+            </label>
+            <Select
+              id="filter-sort"
+              ariaLabel="Sort readings"
+              value={sort}
+              onValueChange={(value) => {
+                setSort(value as typeof sort);
+                setPage(1);
+              }}
+              options={[
+                { value: 'newest', label: 'Newest' },
+                { value: 'oldest', label: 'Oldest' },
+                { value: 'highest', label: 'Highest' },
+                { value: 'lowest', label: 'Lowest' },
+              ]}
+            />
+          </div>
         </div>
 
         <div className="flex items-center justify-between text-xs text-ink-tertiary">

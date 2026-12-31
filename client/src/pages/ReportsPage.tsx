@@ -212,36 +212,82 @@ export function ReportsPage() {
                   ))}
                 </div>
               ) : (
-                <div className="overflow-x-auto">
-                  <table className="w-full border-collapse text-left text-sm">
-                    <thead>
-                      <tr className="border-b border-border bg-canvas/60 text-[11px] font-semibold uppercase tracking-[0.04em] text-ink-tertiary">
-                        <th className="px-5 py-3">Time slot</th>
-                        <th className="px-5 py-3 text-right">Average</th>
-                        <th className="px-5 py-3 text-right">Lowest</th>
-                        <th className="px-5 py-3 text-right">Highest</th>
-                        <th className="px-5 py-3 text-right">Count</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-border tabular-nums">
-                      {report.slotBreakdown.map((row) => (
-                        <tr key={row.timeSlot} className="hover:bg-canvas/40">
-                          <td className="px-5 py-3 font-medium text-ink">{row.label}</td>
-                          <td className="px-5 py-3 text-right text-ink">
-                            {row.average !== null ? `${row.average} mg/dL` : '—'}
-                          </td>
-                          <td className="px-5 py-3 text-right text-ink-secondary">
-                            {row.lowest !== null ? `${row.lowest} mg/dL` : '—'}
-                          </td>
-                          <td className="px-5 py-3 text-right text-ink-secondary">
-                            {row.highest !== null ? `${row.highest} mg/dL` : '—'}
-                          </td>
-                          <td className="px-5 py-3 text-right text-ink-secondary">{row.count}</td>
+                <>
+                  {/* Desktop / tablet table */}
+                  <div className="hidden overflow-x-auto sm:block">
+                    <table className="w-full border-collapse text-left text-sm">
+                      <thead>
+                        <tr className="border-b border-border bg-canvas/60 text-[11px] font-semibold uppercase tracking-[0.04em] text-ink-tertiary">
+                          <th className="px-5 py-3">Time slot</th>
+                          <th className="px-5 py-3 text-right">Average</th>
+                          <th className="px-5 py-3 text-right">Lowest</th>
+                          <th className="px-5 py-3 text-right">Highest</th>
+                          <th className="px-5 py-3 text-right">Count</th>
                         </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
+                      </thead>
+                      <tbody className="divide-y divide-border tabular-nums">
+                        {report.slotBreakdown.map((row) => (
+                          <tr key={row.timeSlot} className="hover:bg-canvas/40">
+                            <td className="px-5 py-3 font-medium text-ink">{row.label}</td>
+                            <td className="px-5 py-3 text-right text-ink">
+                              {row.average !== null ? `${row.average} mg/dL` : '—'}
+                            </td>
+                            <td className="px-5 py-3 text-right text-ink-secondary">
+                              {row.lowest !== null ? `${row.lowest} mg/dL` : '—'}
+                            </td>
+                            <td className="px-5 py-3 text-right text-ink-secondary">
+                              {row.highest !== null ? `${row.highest} mg/dL` : '—'}
+                            </td>
+                            <td className="px-5 py-3 text-right text-ink-secondary">{row.count}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+
+                  {/* Mobile stacked breakdown cards (zero horizontal overflow) */}
+                  <ul className="divide-y divide-border sm:hidden tabular-nums">
+                    {report.slotBreakdown.map((row) => (
+                      <li key={row.timeSlot} className="p-4 space-y-2.5">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-sm font-medium text-ink">{row.label}</span>
+                          <span className="rounded-full bg-surface-muted px-2 py-0.5 text-[11px] font-medium text-ink-secondary">
+                            {row.count} {row.count === 1 ? 'entry' : 'entries'}
+                          </span>
+                        </div>
+                        <div className="grid grid-cols-3 gap-2 rounded-xl bg-canvas/70 px-3 py-2 text-xs">
+                          <div>
+                            <p className="text-[10px] uppercase tracking-[0.04em] text-ink-tertiary">
+                              Avg
+                            </p>
+                            <p className="mt-0.5 font-semibold text-ink">
+                              {row.average !== null ? `${row.average}` : '—'}
+                              {row.average !== null && (
+                                <span className="ml-0.5 font-normal text-ink-tertiary">mg/dL</span>
+                              )}
+                            </p>
+                          </div>
+                          <div>
+                            <p className="text-[10px] uppercase tracking-[0.04em] text-ink-tertiary">
+                              Low
+                            </p>
+                            <p className="mt-0.5 font-medium text-ink-secondary">
+                              {row.lowest !== null ? `${row.lowest}` : '—'}
+                            </p>
+                          </div>
+                          <div>
+                            <p className="text-[10px] uppercase tracking-[0.04em] text-ink-tertiary">
+                              High
+                            </p>
+                            <p className="mt-0.5 font-medium text-ink-secondary">
+                              {row.highest !== null ? `${row.highest}` : '—'}
+                            </p>
+                          </div>
+                        </div>
+                      </li>
+                    ))}
+                  </ul>
+                </>
               )}
             </section>
 

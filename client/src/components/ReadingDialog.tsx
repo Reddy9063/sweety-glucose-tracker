@@ -9,6 +9,7 @@ import { ORDERED_SLOTS } from '@/lib/slots';
 import type { GlucoseReading, TimeSlot } from '@/types';
 import { Button } from './ui/Button';
 import { Input, Textarea } from './ui/Input';
+import { Select } from './ui/Select';
 
 interface ReadingDialogProps {
   open: boolean;
@@ -187,7 +188,7 @@ export function ReadingDialog({
                       </div>
                     )}
 
-                    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                    <div className="grid grid-cols-1 items-start gap-4 sm:grid-cols-2">
                       <div className="space-y-1.5">
                         <Label.Root
                           htmlFor="reading-date"
@@ -215,18 +216,15 @@ export function ReadingDialog({
                         >
                           Time slot
                         </Label.Root>
-                        <select
+                        <Select
                           id="reading-slot"
                           value={timeSlot}
-                          onChange={(e) => setTimeSlot(e.target.value as TimeSlot)}
-                          className="h-10 w-full rounded-lg border border-border bg-surface px-3 text-sm text-ink transition-colors hover:border-border-strong focus:border-sage focus:outline-none focus:ring-2 focus:ring-sage/15"
-                        >
-                          {ORDERED_SLOTS.map((slot) => (
-                            <option key={slot.value} value={slot.value}>
-                              {slot.label}
-                            </option>
-                          ))}
-                        </select>
+                          onValueChange={(value) => setTimeSlot(value as TimeSlot)}
+                          options={ORDERED_SLOTS.map((slot) => ({
+                            value: slot.value,
+                            label: slot.label,
+                          }))}
+                        />
                         {errors.timeSlot && (
                           <p className="text-xs text-danger">{errors.timeSlot}</p>
                         )}
