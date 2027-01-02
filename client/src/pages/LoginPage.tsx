@@ -55,34 +55,34 @@ export function LoginPage() {
   }
 
   return (
-    <div className="grid min-h-screen bg-canvas lg:grid-cols-[1.05fr_1fr]">
-      {/* Editorial left brand panel on desktop */}
-      <div className="hidden flex-col justify-between border-r border-border bg-[#F2EFE8] p-10 lg:flex xl:p-12">
-        <BrandLogo size="lg" showTagline />
+    <div className="grid min-h-screen bg-lab text-ivory lg:grid-cols-[1.08fr_1fr]">
+      {/* Seamless Living Glucose Lab hero panel */}
+      <div className="hidden flex-col justify-between border-r border-lab-border bg-gradient-to-b from-[#092D32] to-[#061F23] p-10 lg:flex xl:p-12">
+        <BrandLogo size="lg" tone="light" showTagline />
 
         <div className="my-auto flex flex-col items-start gap-6 py-4">
-          <div className="relative flex h-[312px] w-full max-w-[440px] items-center justify-center self-center rounded-3xl border border-border/80 bg-gradient-to-b from-[#FAF8F4] to-[#EAE5DA]/60 shadow-[inset_0_1px_0_rgba(255,255,255,0.85)]">
+          <div className="relative flex h-[320px] w-full max-w-[460px] items-center justify-center self-center rounded-3xl border border-lab-border bg-gradient-to-b from-[#0F3E44]/70 to-[#061F23]/60 shadow-[inset_0_1px_0_rgba(247,244,237,0.08)]">
             <Suspense fallback={<StaticMeterFallback className="h-[260px] w-[260px]" />}>
-              <HeroMeterScene className="h-[312px] w-full" />
+              <HeroMeterScene className="h-[320px] w-full" />
             </Suspense>
           </div>
 
           <div className="max-w-md space-y-3">
-            <h1 className="text-[32px] font-semibold leading-[1.16] tracking-[-0.035em] text-ink xl:text-[36px]">
-              Calm daily tracking for your blood glucose log.
+            <h1 className="text-[32px] font-semibold leading-[1.14] tracking-[-0.035em] text-ivory xl:text-[38px]">
+              Calm daily tracking in a living lab.
             </h1>
-            <p className="text-[14px] leading-relaxed text-ink-secondary">
-              Record four structured daily time slots, review clear averages and trends, and keep
-              your history private and organized in one place.
+            <p className="text-[14px] leading-relaxed text-ivory-muted">
+              Record four structured daily moments, follow your actual timeline across a continuous
+              3D studio, and review clear summaries in one private place.
             </p>
-            <ul className="space-y-2 pt-1 text-xs text-ink-secondary">
+            <ul className="space-y-2 pt-1 text-xs text-ivory-muted">
               {[
                 'Four daily slots: Morning (fasting), After breakfast, After lunch, After dinner',
                 'Daily, month-to-date, and previous calendar month reports',
                 'Account-scoped storage with CSV export for personal records',
               ].map((item) => (
                 <li key={item} className="flex items-start gap-2">
-                  <span className="mt-0.5 inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-sage-soft text-sage">
+                  <span className="mt-0.5 inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-jade-soft text-jade">
                     <Check className="h-2.5 w-2.5" />
                   </span>
                   <span>{item}</span>
@@ -92,15 +92,15 @@ export function LoginPage() {
           </div>
         </div>
 
-        <p className="text-xs text-ink-tertiary">
+        <p className="text-xs text-ivory-subtle">
           For personal record-keeping only. Not intended as medical advice or diagnosis.
         </p>
       </div>
 
-      {/* Sign in form column */}
-      <div className="flex flex-col items-center justify-center px-5 py-8 sm:px-8">
+      {/* Crisp warm-ivory sign-in card */}
+      <div className="flex flex-col items-center justify-center bg-lab px-5 py-8 sm:px-8">
         <div className="mb-4 flex flex-col items-center gap-2 lg:hidden">
-          <BrandLogo size="lg" />
+          <BrandLogo size="lg" tone="light" />
           <div className="h-[172px] w-[200px]">
             <Suspense fallback={<StaticMeterFallback className="h-[172px] w-[172px]" />}>
               <HeroMeterScene compact className="h-[172px] w-[200px]" />
@@ -112,7 +112,7 @@ export function LoginPage() {
           initial={{ opacity: 0, y: 12 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.25, ease: 'easeOut' }}
-          className="w-full max-w-[400px] rounded-2xl border border-border bg-surface p-7 shadow-[0_2px_12px_rgba(30,36,33,0.04)] sm:p-8"
+          className="w-full max-w-[400px] rounded-2xl border border-border bg-surface p-7 text-ink shadow-[0_24px_60px_rgba(4,18,20,0.45)] sm:p-8"
         >
           <div>
             <h2 className="text-xl font-semibold tracking-[-0.02em] text-ink">Sign in to Sweety</h2>

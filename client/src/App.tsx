@@ -1,11 +1,11 @@
 import { MotionConfig } from 'framer-motion';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
-import { AppShell } from '@/components/AppShell';
+import { LabShell } from '@/components/lab/LabShell';
 import { ProtectedRoute } from '@/components/ProtectedRoute';
 import { ToastProvider } from '@/components/Toast';
 import { AuthProvider } from '@/context/AuthContext';
+import { LabExperiencePage } from '@/pages/LabExperiencePage';
 import { LoginPage } from '@/pages/LoginPage';
-import { OverviewPage } from '@/pages/OverviewPage';
 import { ReadingsPage } from '@/pages/ReadingsPage';
 import { RegisterPage } from '@/pages/RegisterPage';
 import { ReportsPage } from '@/pages/ReportsPage';
@@ -23,9 +23,7 @@ export function App() {
                 path="/"
                 element={
                   <ProtectedRoute>
-                    <AppShell>
-                      <OverviewPage />
-                    </AppShell>
+                    <LabExperiencePage />
                   </ProtectedRoute>
                 }
               />
@@ -33,9 +31,9 @@ export function App() {
                 path="/readings"
                 element={
                   <ProtectedRoute>
-                    <AppShell>
+                    <LabShell>
                       <ReadingsPage />
-                    </AppShell>
+                    </LabShell>
                   </ProtectedRoute>
                 }
               />
@@ -43,9 +41,9 @@ export function App() {
                 path="/reports"
                 element={
                   <ProtectedRoute>
-                    <AppShell>
+                    <LabShell>
                       <ReportsPage />
-                    </AppShell>
+                    </LabShell>
                   </ProtectedRoute>
                 }
               />

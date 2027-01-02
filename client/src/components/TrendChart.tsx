@@ -35,16 +35,16 @@ function RangeTooltip({ active, payload }: RangeTooltipProps) {
   if (point.average === null) return null;
 
   return (
-    <div className="rounded-xl border border-border bg-surface px-3.5 py-2.5 text-xs shadow-[0_8px_24px_rgba(30,36,33,0.1)]">
-      <p className="font-semibold text-ink">{formatShortDate(point.date)}</p>
+    <div className="rounded-xl border border-lab-border-strong bg-lab-deep/95 px-3.5 py-2.5 text-xs text-ivory shadow-xl backdrop-blur-md">
+      <p className="font-semibold text-ivory">{formatShortDate(point.date)}</p>
       <div className="mt-1.5 space-y-0.5 tabular-nums">
-        <p className="text-ink-secondary">
-          Average: <span className="font-semibold text-sage">{point.average} mg/dl</span>
+        <p className="text-ivory-muted">
+          Average: <span className="font-semibold text-jade">{point.average.toFixed(1)} mg/dl</span>
         </p>
-        <p className="text-ink-secondary">
-          Range: <span className="font-medium text-ink">{point.lowest}–{point.highest} mg/dl</span>
+        <p className="text-ivory-muted">
+          Range: <span className="font-medium text-ivory">{point.lowest}–{point.highest} mg/dl</span>
         </p>
-        <p className="text-ink-tertiary">
+        <p className="text-ivory-subtle">
           {point.count} {point.count === 1 ? 'reading' : 'readings'}
         </p>
       </div>
@@ -68,9 +68,9 @@ function SlotTooltip({ active, payload }: SlotTooltipProps) {
   if (item.value === null) return null;
 
   return (
-    <div className="rounded-xl border border-border bg-surface px-3.5 py-2 text-xs shadow-[0_8px_24px_rgba(30,36,33,0.1)]">
-      <p className="font-semibold text-ink">{item.label}</p>
-      <p className="mt-0.5 text-sage font-semibold tabular-nums">{item.value} mg/dl</p>
+    <div className="rounded-xl border border-lab-border-strong bg-lab-deep/95 px-3.5 py-2 text-xs text-ivory shadow-xl backdrop-blur-md">
+      <p className="font-semibold text-ivory">{item.label}</p>
+      <p className="mt-0.5 font-semibold text-jade tabular-nums">{item.value} mg/dl</p>
     </div>
   );
 }
@@ -78,9 +78,9 @@ function SlotTooltip({ active, payload }: SlotTooltipProps) {
 export function TrendChart({ report }: TrendChartProps) {
   if (report.metrics.count === 0) {
     return (
-      <div className="flex h-[260px] flex-col items-center justify-center rounded-xl border border-dashed border-border bg-canvas/50 px-6 text-center">
-        <p className="text-sm font-medium text-ink-secondary">No readings in this period</p>
-        <p className="mt-1 text-xs text-ink-tertiary">
+      <div className="flex h-[260px] flex-col items-center justify-center rounded-xl border border-dashed border-lab-border bg-white/[0.02] px-6 text-center">
+        <p className="text-sm font-medium text-ivory-muted">No readings in this period</p>
+        <p className="mt-1 text-xs text-ivory-subtle">
           Log readings for this date range to view the trend chart.
         </p>
       </div>
@@ -101,24 +101,23 @@ export function TrendChart({ report }: TrendChartProps) {
       >
         <ResponsiveContainer width="100%" height="100%">
           <BarChart data={slotData} margin={{ top: 12, right: 12, left: -12, bottom: 4 }}>
-            <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#E8E3DA" />
+            <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="rgba(247,244,237,0.08)" />
             <XAxis
               dataKey="label"
-              tick={{ fill: '#535F5A', fontSize: 12 }}
-              axisLine={{ stroke: '#E3DED5' }}
+              tick={{ fill: '#C2D4D2', fontSize: 12 }}
+              axisLine={{ stroke: 'rgba(247,244,237,0.14)' }}
               tickLine={false}
             />
             <YAxis
               domain={[0, (max: number) => Math.max(180, Math.ceil((max + 20) / 20) * 20)]}
-              tick={{ fill: '#6B7570', fontSize: 11 }}
+              tick={{ fill: '#92B0AC', fontSize: 11 }}
               axisLine={false}
               tickLine={false}
-              unit=""
             />
-            <Tooltip content={<SlotTooltip />} cursor={{ fill: '#F1EEE8', opacity: 0.7 }} />
+            <Tooltip content={<SlotTooltip />} cursor={{ fill: 'rgba(105,198,169,0.08)' }} />
             <Bar
               dataKey="value"
-              fill="#2D6A5F"
+              fill="#69C6A9"
               radius={[8, 8, 2, 2]}
               maxBarSize={56}
               name="Reading (mg/dl)"
@@ -143,22 +142,25 @@ export function TrendChart({ report }: TrendChartProps) {
       <ResponsiveContainer width="100%" height="100%">
         <AreaChart data={areaData} margin={{ top: 12, right: 16, left: -12, bottom: 4 }}>
           <defs>
-            <linearGradient id="sweetySageFill" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="5%" stopColor="#2D6A5F" stopOpacity={0.18} />
-              <stop offset="95%" stopColor="#2D6A5F" stopOpacity={0.01} />
+            <linearGradient id="sweetyJadeObsFill" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="5%" stopColor="#69C6A9" stopOpacity={0.32} />
+              <stop offset="95%" stopColor="#69C6A9" stopOpacity={0.02} />
             </linearGradient>
           </defs>
-          <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#E8E3DA" />
+          <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="rgba(247,244,237,0.08)" />
           <XAxis
             dataKey="axisLabel"
             minTickGap={28}
-            tick={{ fill: '#6B7570', fontSize: 11 }}
-            axisLine={{ stroke: '#E3DED5' }}
+            tick={{ fill: '#92B0AC', fontSize: 11 }}
+            axisLine={{ stroke: 'rgba(247,244,237,0.14)' }}
             tickLine={false}
           />
           <YAxis
-            domain={[(min: number) => Math.max(40, Math.floor((min - 15) / 10) * 10), (max: number) => Math.ceil((max + 15) / 10) * 10]}
-            tick={{ fill: '#6B7570', fontSize: 11 }}
+            domain={[
+              (min: number) => Math.max(40, Math.floor((min - 15) / 10) * 10),
+              (max: number) => Math.min(600, Math.ceil((max + 15) / 10) * 10),
+            ]}
+            tick={{ fill: '#92B0AC', fontSize: 11 }}
             axisLine={false}
             tickLine={false}
           />
@@ -166,12 +168,12 @@ export function TrendChart({ report }: TrendChartProps) {
           <Area
             type="monotone"
             dataKey="average"
-            stroke="#2D6A5F"
-            strokeWidth={2}
-            fill="url(#sweetySageFill)"
+            stroke="#69C6A9"
+            strokeWidth={2.2}
+            fill="url(#sweetyJadeObsFill)"
             connectNulls
-            dot={{ r: 2.5, fill: '#2D6A5F', strokeWidth: 0 }}
-            activeDot={{ r: 5, fill: '#2D6A5F', stroke: '#FFFFFF', strokeWidth: 2 }}
+            dot={{ r: 2.5, fill: '#D39A6A', strokeWidth: 0 }}
+            activeDot={{ r: 5, fill: '#69C6A9', stroke: '#061F23', strokeWidth: 2 }}
             name="Daily average (mg/dl)"
           />
         </AreaChart>

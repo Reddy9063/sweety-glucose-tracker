@@ -55,43 +55,43 @@ export function RegisterPage() {
   }
 
   return (
-    <div className="grid min-h-screen bg-canvas lg:grid-cols-[1.05fr_1fr]">
+    <div className="grid min-h-screen bg-lab text-ivory lg:grid-cols-[1.08fr_1fr]">
       {/* Desktop brand panel with lazy 3D glucose meter */}
-      <div className="hidden flex-col justify-between border-r border-border bg-[#F2EFE8] p-10 lg:flex xl:p-12">
-        <BrandLogo size="lg" showTagline />
+      <div className="hidden flex-col justify-between border-r border-lab-border bg-gradient-to-b from-[#092D32] to-[#061F23] p-10 lg:flex xl:p-12">
+        <BrandLogo size="lg" tone="light" showTagline />
 
         <div className="my-auto flex flex-col items-start gap-6 py-4">
-          <div className="relative flex h-[312px] w-full max-w-[440px] items-center justify-center self-center rounded-3xl border border-border/80 bg-gradient-to-b from-[#FAF8F4] to-[#EAE5DA]/60 shadow-[inset_0_1px_0_rgba(255,255,255,0.85)]">
+          <div className="relative flex h-[320px] w-full max-w-[460px] items-center justify-center self-center rounded-3xl border border-lab-border bg-gradient-to-b from-[#0F3E44]/70 to-[#061F23]/60 shadow-[inset_0_1px_0_rgba(247,244,237,0.08)]">
             <Suspense fallback={<StaticMeterFallback className="h-[260px] w-[260px]" />}>
-              <HeroMeterScene className="h-[312px] w-full" />
+              <HeroMeterScene className="h-[320px] w-full" />
             </Suspense>
           </div>
           <div className="max-w-md space-y-2.5">
-            <h2 className="text-[30px] font-semibold leading-[1.18] tracking-[-0.03em] text-ink">
+            <h2 className="text-[30px] font-semibold leading-[1.18] tracking-[-0.03em] text-ivory">
               Your private space for consistent daily logs.
             </h2>
-            <p className="text-sm leading-relaxed text-ink-secondary">
+            <p className="text-sm leading-relaxed text-ivory-muted">
               Every reading stays isolated to your account with structured slots and instant
               monthly summaries.
             </p>
           </div>
         </div>
 
-        <p className="text-xs text-ink-tertiary">
+        <p className="text-xs text-ivory-subtle">
           For personal record-keeping only. Not intended as medical advice or diagnosis.
         </p>
       </div>
 
-      <div className="flex flex-col items-center justify-center px-5 py-10 sm:px-8">
+      <div className="flex flex-col items-center justify-center bg-lab px-5 py-10 sm:px-8">
         <div className="mb-8 lg:hidden">
-          <BrandLogo size="lg" />
+          <BrandLogo size="lg" tone="light" />
         </div>
 
         <motion.div
           initial={{ opacity: 0, y: 12 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.25, ease: 'easeOut' }}
-          className="w-full max-w-[420px] rounded-2xl border border-border bg-surface p-7 shadow-[0_2px_12px_rgba(30,36,33,0.04)] sm:p-8"
+          className="w-full max-w-[420px] rounded-2xl border border-border bg-surface p-7 text-ink shadow-[0_24px_60px_rgba(4,18,20,0.45)] sm:p-8"
         >
         <h1 className="text-xl font-semibold tracking-[-0.02em] text-ink">Create your account</h1>
         <p className="mt-1 text-sm text-ink-secondary">

@@ -41,7 +41,7 @@ export function DeleteConfirmDialog({
                   animate={{ opacity: 1, scale: 1, y: 0 }}
                   exit={{ opacity: 0, scale: 0.97, y: 6 }}
                   transition={{ duration: 0.18, ease: 'easeOut' }}
-                  className="w-full max-w-sm rounded-2xl border border-border bg-surface p-6 shadow-[0_20px_50px_rgba(30,36,33,0.14)] focus:outline-none"
+                  className="w-full max-w-sm rounded-2xl border border-border bg-surface p-6 text-ink shadow-[0_24px_60px_rgba(4,18,20,0.45)] focus:outline-none"
                 >
                   <AlertDialog.Title className="text-base font-semibold tracking-[-0.015em] text-ink">
                     Delete this reading?

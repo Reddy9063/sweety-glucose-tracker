@@ -82,7 +82,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
                 transition={{ duration: 0.2, ease: 'easeOut' }}
                 role={item.variant === 'error' ? 'alert' : 'status'}
                 className={cn(
-                  'pointer-events-auto flex w-full max-w-sm items-start gap-3 rounded-xl border bg-surface px-4 py-3 shadow-[0_8px_24px_rgba(30,36,33,0.08)]',
+                  'pointer-events-auto flex w-full max-w-sm items-start gap-3 rounded-xl border bg-surface px-4 py-3 text-ink shadow-[0_12px_32px_rgba(4,18,20,0.35)]',
                   item.variant === 'error' ? 'border-danger-border' : 'border-border',
                 )}
               >

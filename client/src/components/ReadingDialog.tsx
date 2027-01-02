@@ -159,7 +159,7 @@ export function ReadingDialog({
                   animate={{ opacity: 1, scale: 1, y: 0 }}
                   exit={{ opacity: 0, scale: 0.97, y: 6 }}
                   transition={{ duration: 0.18, ease: 'easeOut' }}
-                  className="w-full max-w-md rounded-2xl border border-border bg-surface p-6 shadow-[0_20px_50px_rgba(30,36,33,0.14)] focus:outline-none"
+                  className="w-full max-w-md rounded-2xl border border-border bg-surface p-6 text-ink shadow-[0_24px_60px_rgba(4,18,20,0.45)] focus:outline-none"
                 >
                   <div className="flex items-start justify-between gap-4">
                     <div>

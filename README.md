@@ -28,15 +28,28 @@ Balanced split layout featuring a lazy-loaded, procedural **Three.js / React Thr
   <img src="docs/screenshots/login-3d-mobile.png" alt="Sweety Mobile Login with 3D Meter" width="290" />
 </p>
 
-### Overview — Daily Four-Slot Dashboard with 3D Progress Dial (Desktop & Mobile)
-Displays the selected date picker (future dates blocked), a compact **3D daily 4-slot progress orb** (with subtle time-of-day lighting shift and expanding save ripple), accessible HTML progress bar, four prominent daily slots with distinct **Recorded** vs **Empty** states, and a compact selected-day summary row.
+### Chapter 1 — Enter the Lab (Authenticated Hero)
+A single persistent scroll-choreographed **Three.js / React Three Fiber** canvas opens seamlessly from login into a deep midnight-teal (`#092D32`) laboratory. The tactile matte-ivory glucose meter floats above a sculptural graphite/ivory/copper pedestal with the user's **latest actual reading** and slot overlaid in accessible HTML, plus immediate **Log a reading** and **Skip intro** actions.
 
-![Sweety Overview Desktop](docs/screenshots/overview-desktop.png)
+![Sweety Living Glucose Lab — Chapter 1](docs/screenshots/lab-ch1-desktop.png)
 
+### Chapter 2 — The Four Moments
+Scrolling smoothly orbits the camera around the meter to reveal a curved track with four clickable sculptural markers (**Morning (fasting)**, **After breakfast**, **After lunch**, **After dinner**). Logged moments illuminate in jade/copper while empty slots stay outlined. Saving a reading launches a luminous jade pulse along a 3D Bezier arc into the meter.
+
+![Sweety Living Glucose Lab — Chapter 2](docs/screenshots/lab-ch2-desktop.png)
+
+### Chapter 3 — From Sample to Story & Chapter 4 — Report Observatory
+The meter gracefully recedes while an abstract droplet disperses into luminous points derived from **real logged readings**, settling into a calm constellation arc behind the dark-teal **Report Observatory** featuring one prominent 1-decimal **Average** alongside **Highest**, **Lowest**, and **Count**.
+
+![Sweety Living Glucose Lab — Chapter 3](docs/screenshots/lab-ch3-desktop.png)
+
+![Sweety Living Glucose Lab — Chapter 4](docs/screenshots/lab-ch4-desktop.png)
+
+### Mobile Living Lab & History / Log Views
 <p align="center">
-  <img src="docs/screenshots/overview-mobile.png" alt="Sweety Overview Mobile" width="320" />
+  <img src="docs/screenshots/overview-mobile.png" alt="Sweety Living Lab Mobile" width="300" />
   &nbsp;&nbsp;
-  <img src="docs/screenshots/reports-breakdown-mobile.png" alt="Sweety Reports Breakdown Mobile" width="320" />
+  <img src="docs/screenshots/login-desktop.png" alt="Sweety Midnight-Teal Login" width="460" />
 </p>
 
 ### Readings History & Log Dialog (Desktop)
@@ -469,15 +482,17 @@ npm test
 - **CSV Export (`GET /api/readings/export`):** Download all or filtered readings directly from the **Readings** page as `sweety-readings.csv`. Neutralizes spreadsheet formula injection by prefixing values starting with `=`, `+`, `-`, `@`, `\t`, or `\r` with `'`.
 - **Interactive Swagger UI (`/api/docs`):** Live OpenAPI 3.0.3 documentation served directly by the Express API.
 - **Responsive Slot Breakdown & Accessible Charts:** Recharts daily bar chart and monthly spline area chart with hover tooltips, `aria-label` descriptions, and mobile-specific stacked cards with zero horizontal overflow.
-- **Interactive 3D Healthcare Identity (Phase 5):** Procedural Three.js / React Three Fiber glucose meter (`HeroMeterScene`) on `/login` and `/register`, plus a compact 3D daily 4-slot progress dial (`ProgressOrbScene`) with save-confirmation ripple and subtle day-to-night ambient tint on `/`.
+- **Interactive Living Glucose Lab (Persistent Scroll-Linked 3D Canvas):** One persistent Three.js / React Three Fiber canvas (`client/src/components/lab/LabScene3D.tsx`) spans all four chapters on `/` (`#lab` → `#moments` → `#story` → `#observatory`). Uses native passive scroll (reverses smoothly scrolling back up), no scroll hijacking, sculptural graphite/ivory/copper pedestal, clickable 3D slot markers, traveling Bezier save pulse, droplet→real-data timeline morph, and dark-teal Report Observatory constellation. Standalone `/readings` and `/reports` views share the exact same midnight-teal visual language.
+- **3D Glucose Meter Hero on Login/Signup:** `HeroMeterScene` (lazy-loaded) with smooth entrance assembly, sliding test strip, glossy teardrop, and damped pointer parallax.
 - **Synthetic Demo Quick-Fill:** One-click `"Use demo"` button on `/login` for fast reviewer exploration.
 
 ### 3D Design, Performance & Accessibility Choices
-- **Procedural geometry (no external `.glb` or HDR fetches):** Blender was not available locally, so every object is built procedurally in `client/src/components/three/`: beveled `ExtrudeGeometry` ceramic body, anodized side button, tactile ring button, test strip with metallic gold contact traces, `LatheGeometry` organic teardrop, and an abstract procedural `CanvasTexture` OLED screen motif (no numeric readings or clinical labels rendered inside WebGL).
+- **Procedural geometry (no external `.glb` or HDR fetches):** Blender was not available locally, so every object is built procedurally in `client/src/components/three/` and `client/src/components/lab/`: beveled `ExtrudeGeometry` ceramic body, graphite/ivory/copper pedestal, curved `TubeGeometry` track, 4 distinct slot markers, `LatheGeometry` organic droplet, and abstract procedural `CanvasTexture` OLED screen motif (no numeric readings or clinical labels rendered inside WebGL).
+- **Zero new npm dependencies:** Reuses the existing React 19 + Three.js `0.174.0` + React Three Fiber v9 + Drei v10 + Framer Motion v12 + Recharts stack.
 - **Local studio lighting:** Uses `<Environment resolution={64} frames={1}>` with procedural `<Lightformer>` panels + soft `<ContactShadows>` — zero remote CDN HDR requests, zero console/network warnings.
-- **Lazy loading & chunk splitting:** Both 3D scenes load via `React.lazy` + `Suspense` and Vite `manualChunks` (`index.js`: `~89 kB` gzipped; `HeroMeterScene`: `~3.25 kB`; `ProgressOrbScene`: `~1.60 kB`; `three-vendor`: `~323 kB` fetched only when a 3D scene mounts).
-- **Performance & power guards:** Clamped `dpr={[1, 1.5]}`, `IntersectionObserver` pauses continuous rendering when offscreen (`frameloop="demand"`), and geometries/textures are explicitly disposed on unmount.
-- **Accessibility & resilience:** All canvases are marked `aria-hidden="true"` while every reading, progress counter, form, and chart remains accessible HTML. Respects `prefers-reduced-motion` (static poised composition with `frameloop="demand"`). Wrapped in `SceneErrorBoundary` + `supportsWebGL()` detection with bespoke static SVG fallbacks (`StaticMeterFallback`, `StaticProgressFallback`).
+- **Lazy loading & chunk splitting:** Both 3D scenes load via `React.lazy` + `Suspense` and Vite `manualChunks` (`index.js`: `~91.3 kB` gzipped; `HeroMeterScene`: `~1.05 kB`; `LabScene3D`: `~3.90 kB`; `three-vendor`: `~323.5 kB` fetched only when a 3D scene mounts).
+- **Performance & power guards:** Adaptive pixel ratio (`dpr={[1, 1.25]}` mobile, `[1, 1.5]` desktop), shadows disabled on mobile for smoother frames, `IntersectionObserver` pauses offscreen rendering, and geometries/textures are explicitly disposed on unmount.
+- **Accessibility & resilience:** All canvases are marked `aria-hidden="true"` while every reading, slot control, form, navigation link, and 2D Recharts chart remains semantic, keyboard-accessible HTML. Respects `prefers-reduced-motion` (`frameloop="demand"`). Wrapped in `SceneErrorBoundary` + `supportsWebGL()` detection with static SVG fallbacks (`LabFallback`, `StaticMeterFallback`).
 
 ---
 

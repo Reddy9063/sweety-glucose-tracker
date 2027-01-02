@@ -9,9 +9,11 @@ export function ProtectedRoute({ children }: { children: ReactNode }) {
 
   if (loading) {
     return (
-      <div className="flex min-h-screen flex-col items-center justify-center gap-4 bg-canvas">
-        <BrandLogo size="lg" />
-        <p className="text-xs font-medium text-ink-tertiary">Loading your workspace...</p>
+      <div className="flex min-h-screen flex-col items-center justify-center gap-4 bg-lab text-ivory">
+        <BrandLogo size="lg" tone="light" />
+        <p className="text-xs font-medium tracking-[0.04em] text-ivory-subtle">
+          Entering the Living Glucose Lab...
+        </p>
       </div>
     );
   }
