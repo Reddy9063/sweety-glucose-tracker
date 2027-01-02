@@ -6,7 +6,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { BrandLogo } from '@/components/BrandLogo';
 import { StaticMeterFallback } from '@/components/three/StaticMeterFallback';
 import { Button } from '@/components/ui/Button';
-import { Input } from '@/components/ui/Input';
+import { Input, PasswordInput } from '@/components/ui/Input';
 import { useAuth } from '@/context/AuthContext';
 import { ApiError } from '@/lib/api';
 
@@ -150,9 +150,8 @@ export function LoginPage() {
               <Label.Root htmlFor="login-password" className="block text-xs font-medium text-ink">
                 Password
               </Label.Root>
-              <Input
+              <PasswordInput
                 id="login-password"
-                type="password"
                 autoComplete="current-password"
                 placeholder="Enter your password"
                 value={password}
