@@ -4,9 +4,10 @@ info:
   version: 1.0.0
   description: >
     REST API for Sweety, a personal daily blood glucose logging and reporting
-    web application. Tracks values in mg/dL across four daily time slots
-    (Fasting, Before Lunch, Before Dinner, Bedtime). For personal record-keeping
-    only; does not provide medical advice or diagnoses.
+    web application. Tracks whole-number values in mg/dl (40–600) across four
+    daily time slots (Morning (fasting), After breakfast, After lunch, After
+    dinner). For personal record-keeping only; does not provide medical advice
+    or diagnoses.
 servers:
   - url: http://localhost:4000
     description: Local development server
@@ -45,7 +46,7 @@ components:
               additionalProperties: true
     TimeSlot:
       type: string
-      enum: [FASTING, BEFORE_LUNCH, BEFORE_DINNER, BEDTIME]
+      enum: [MORNING_FASTING, AFTER_BREAKFAST, AFTER_LUNCH, AFTER_DINNER]
     PublicUser:
       type: object
       required: [id, name, email, createdAt]
@@ -87,7 +88,7 @@ components:
           $ref: '#/components/schemas/TimeSlot'
         valueMgDl:
           type: integer
-          minimum: 20
+          minimum: 40
           maximum: 600
           example: 105
         notes:
@@ -109,7 +110,7 @@ components:
           $ref: '#/components/schemas/TimeSlot'
         label:
           type: string
-          example: Fasting
+          example: Morning (fasting)
         reading:
           allOf:
             - $ref: '#/components/schemas/GlucoseReading'
@@ -163,7 +164,7 @@ components:
           type: string
         unit:
           type: string
-          enum: [mg/dL]
+          enum: [mg/dl]
         startDate:
           type: string
           format: date
@@ -197,7 +198,7 @@ components:
           $ref: '#/components/schemas/TimeSlot'
         valueMgDl:
           type: integer
-          minimum: 20
+          minimum: 40
           maximum: 600
           example: 104
         notes:
@@ -214,7 +215,7 @@ components:
           $ref: '#/components/schemas/TimeSlot'
         valueMgDl:
           type: integer
-          minimum: 20
+          minimum: 40
           maximum: 600
         notes:
           type: string
@@ -549,6 +550,36 @@ paths:
           description: Reading not found or not owned by user
         '409':
           description: Target date and time slot already occupied
+    patch:
+      tags: [Readings]
+      summary: Partially update an existing reading
+      security:
+        - bearerAuth: []
+        - cookieAuth: []
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateReadingRequest'
+      responses:
+        '200':
+          description: Reading updated
+        '400':
+          description: Validation error, out-of-range value, or future date
+        '401':
+          description: Unauthorized
+        '404':
+          description: Reading not found or not owned by user
+        '409':
+          description: Duplicate slot or maximum 4 readings per day exceeded
     delete:
       tags: [Readings]
       summary: Delete a reading

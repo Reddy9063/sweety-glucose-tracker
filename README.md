@@ -1,6 +1,6 @@
 # Sweety — Daily Blood Glucose Tracker
 
-Sweety is a calm, full-stack personal blood glucose logging and reporting web application built with **React**, **TypeScript**, **Express**, and **PostgreSQL**. It organizes daily readings into four consistent time slots (**Fasting**, **Before Lunch**, **Before Dinner**, **Bedtime**), enforces strict validation and per-user data isolation at every layer, and turns recorded logs into clear descriptive summaries.
+Sweety is a calm, full-stack personal blood glucose logging and reporting web application built with **React**, **TypeScript**, **Express**, and **PostgreSQL**. It organizes daily readings into four consistent time slots (**Morning (fasting)**, **After breakfast**, **After lunch**, **After dinner**), enforces whole-number `40–600 mg/dl` validation and strict per-user data isolation at every layer, and turns recorded logs into clear descriptive summaries.
 
 > **Disclaimer:** Sweety is strictly a personal record-keeping application. It never infers medical risk categories or diagnoses from glucose values. All demo screenshots and seeded accounts use **100% synthetic data**.
 
@@ -40,16 +40,18 @@ Displays the selected date picker (future dates blocked), a compact **3D daily 4
 </p>
 
 ### Readings History & Log Dialog (Desktop)
-Search notes/values/dates, filter by time slot or date range, sort by date or value, paginate results, export filtered CSV, and add or edit entries through a keyboard-accessible Radix dialog with inline validation.
+Search notes/values/dates, filter by time slot or date range, sort by date or value, paginate results, export filtered CSV, and add or edit entries through a keyboard-accessible Radix dialog with inline `40–600 mg/dl` validation.
 
 ![Sweety Readings Desktop](docs/screenshots/readings-desktop.png)
 
 ![Sweety Log Reading Dialog](docs/screenshots/log-dialog-desktop.png)
 
-### Reports — Month-to-Date, Daily & Previous Month (Desktop)
-Segmented tabs switch between **Daily**, **Month-to-Date**, and **Previous Month** reports, showing four descriptive metric cards (**Average**, **Lowest**, **Highest**, **Reading count**), an accessible Recharts trend chart with interactive tooltips, and a per-slot breakdown table (stacked cards on mobile to avoid horizontal overflow).
+### Reports — Daily, Month-to-Date & Monthly / Previous Calendar Month (Desktop)
+Segmented tabs switch between **Daily**, **Month-to-Date**, and **Monthly (Previous)** reports, showing four descriptive metric cards (**Average** rounded to 1 decimal, **Lowest**, **Highest**, **Reading count**), an accessible Recharts trend chart with interactive tooltips, a daily readings list (on **Daily**), and a per-slot breakdown table (stacked cards on mobile to avoid horizontal overflow).
 
 ![Sweety Month-to-Date Report](docs/screenshots/reports-mtd-desktop.png)
+
+![Sweety Daily Report](docs/screenshots/reports-daily-desktop.png)
 
 ---
 
@@ -237,7 +239,7 @@ Synthetic demo credentials created by `seed`:
 - **Email:** `demo@sweety.example`
 - **Password:** `DemoUser123!`
 
-The seed populates 65 days of synthetic readings ending on today's date, intentionally leaving **Before Dinner** and **Bedtime** empty today so both recorded and empty slot states are immediately visible on the Overview page.
+The seed populates 65 days of synthetic readings ending on today's date, intentionally leaving **After lunch** and **After dinner** empty today so both recorded and empty slot states are immediately visible on the Overview page.
 
 ### 5. Run the application (frontend + backend)
 ```bash
@@ -263,7 +265,9 @@ npm test
 
 ## 7. Database Schema & User Isolation
 
-Schema defined in `server/src/db/migrations/001_initial_schema.sql`:
+Schema defined in `server/src/db/migrations/001_initial_schema.sql` and hardened in `server/src/db/migrations/002_kenpath_range_and_slots.sql`:
+
+> **Safe Migration Policy (Migration 002):** `002_kenpath_range_and_slots.sql` explicitly inspects `glucose_readings` inside a guard block **before** replacing any `CHECK` constraints. If out-of-range rows (`< 40` or `> 600`) or obsolete slot names exist, the migration aborts with an explicit row count instead of silently deleting, rounding, or relabeling historical readings (e.g., `BEFORE_LUNCH` is never relabeled as `AFTER_LUNCH`). In the local synthetic demo database only, demo rows for `demo@sweety.example` were cleared explicitly before applying migration `002` and reseeding.
 
 ### `users`
 | Column | Type | Constraints |
@@ -281,14 +285,14 @@ Schema defined in `server/src/db/migrations/001_initial_schema.sql`:
 | `id` | `UUID` | `PRIMARY KEY DEFAULT gen_random_uuid()` |
 | `user_id` | `UUID` | `NOT NULL REFERENCES users(id) ON DELETE CASCADE` |
 | `reading_date` | `DATE` | `NOT NULL` (pure calendar date, returned as `YYYY-MM-DD` string) |
-| `time_slot` | `VARCHAR(20)` | `NOT NULL CHECK (time_slot IN ('FASTING', 'BEFORE_LUNCH', 'BEFORE_DINNER', 'BEDTIME'))` |
-| `value_mg_dl` | `INTEGER` | `NOT NULL CHECK (value_mg_dl BETWEEN 20 AND 600)` |
+| `time_slot` | `VARCHAR(20)` | `NOT NULL CHECK (time_slot IN ('MORNING_FASTING', 'AFTER_BREAKFAST', 'AFTER_LUNCH', 'AFTER_DINNER'))` |
+| `value_mg_dl` | `INTEGER` | `NOT NULL CHECK (value_mg_dl BETWEEN 40 AND 600)` |
 | `notes` | `VARCHAR(500)` | nullable |
 | `created_at` | `TIMESTAMPTZ` | `NOT NULL DEFAULT NOW()` |
 | `updated_at` | `TIMESTAMPTZ` | `NOT NULL DEFAULT NOW()` (maintained by trigger) |
 
 ### Constraints, Indexes & Timezone Safety
-- **Unique slot constraint:** `CONSTRAINT uq_readings_user_date_slot UNIQUE (user_id, reading_date, time_slot)` guarantees at the database level that a single user can never store two readings for the same date and slot, while allowing different users to log the same date and slot independently.
+- **Unique slot & max-4 daily enforcement:** `CONSTRAINT uq_readings_user_date_slot UNIQUE (user_id, reading_date, time_slot)` prevents duplicate slots per user/date at the DB level. Migration `002` additionally installs a `BEFORE INSERT OR UPDATE` trigger (`trg_enforce_max_four_readings`) using `pg_advisory_xact_lock` so concurrent writes can never exceed 4 readings per user/day.
 - **Query index:** `CREATE INDEX idx_readings_user_date ON glucose_readings (user_id, reading_date DESC)` optimizes filtered history lists and monthly report aggregations.
 - **No UTC drift:** `server/src/db/pool.ts` registers `pg.types.setTypeParser(1082, (v) => v)` so PostgreSQL `DATE` values are always returned as raw `YYYY-MM-DD` strings rather than JS `Date` instances.
 - **User isolation (IDOR prevention):** Every SQL query on `glucose_readings` scopes explicitly by `user_id = $1` derived solely from the verified JWT (`req.user.id`). Attempting to read, update, or delete another user's reading UUID returns `404 READING_NOT_FOUND` without revealing whether the record exists.
@@ -317,11 +321,14 @@ Schema defined in `server/src/db/migrations/001_initial_schema.sql`:
 
 Every validation rule is enforced on the **client** (inline UX feedback), in the **server** (Zod + service checks), and in **PostgreSQL** (`CHECK` + `UNIQUE` constraints):
 
-- **Value range:** Whole integers only, `20` to `600` mg/dL. Decimals (`102.5`), `19`, or `601` return `400 VALIDATION_ERROR`.
+- **Empty glucose value:** Missing field, `undefined`, `null`, or blank string returns `400 VALIDATION_ERROR` with `"Please enter a glucose value."`.
+- **Value range:** Whole integers only, `40` to `600` mg/dl (no rounding/truncation or numeric strings). Values like `39`, `601`, `0`, `-100`, `5000`, `40.5`, `"abc"`, or `"100"` return `400 VALIDATION_ERROR` with `"Value must be between 40 and 600 mg/dl."`.
 - **Valid calendar date:** Strict `YYYY-MM-DD` checked against the Gregorian calendar (rejects `2025-02-29`, `2026-04-31`, etc.).
-- **Future-date check:** Rejects `readingDate > today` (computed in `APP_TIMEZONE`) with `400 FUTURE_DATE_NOT_ALLOWED` on both `POST` and `PUT`.
-- **Duplicate slot check:** PostgreSQL unique violation (`23505`) is mapped to `409 DUPLICATE_SLOT` with a readable message (e.g., `"A Fasting reading for 2026-12-31 already exists."`), enforced both when creating and when editing a reading into an already-occupied slot.
-- **Ownership check:** Every `GET / PUT / DELETE` filters by `user_id = req.user.id` and returns `404 READING_NOT_FOUND` for missing or foreign IDs.
+- **Future-date check:** Rejects `readingDate > today` (computed in `APP_TIMEZONE`) with `400 FUTURE_DATE_NOT_ALLOWED`: `"Date cannot be in the future."` on `POST`, `PUT`, `PATCH`, and all report endpoints.
+- **Max 4 readings per user/day:** Checked atomically inside a transaction guarded by `pg_advisory_xact_lock(userId:readingDate)` (and DB trigger `trg_enforce_max_four_readings`). Returns `409 MAX_DAILY_READINGS`: `"You can add only 4 readings per day."` (editing excludes the original row ID).
+- **Duplicate slot check:** Checked inside the same transaction (and backed by `UNIQUE(user_id, reading_date, time_slot)` / PG `23505`). Returns `409 DUPLICATE_SLOT`: `"You already have a Morning (fasting) reading for this date."`, `"You already have an After breakfast reading for this date."`, `"You already have an After lunch reading for this date."`, or `"You already have an After dinner reading for this date."`. Editing excludes the original record.
+- **Allowed slots:** `MORNING_FASTING` (`Morning (fasting)`), `AFTER_BREAKFAST` (`After breakfast`), `AFTER_LUNCH` (`After lunch`), `AFTER_DINNER` (`After dinner`). Obsolete or unknown slots return `400`.
+- **Ownership check:** Every `GET / PUT / PATCH / DELETE` filters by `user_id = req.user.id` and returns `404 READING_NOT_FOUND` for missing or foreign IDs.
 - **Notes:** Optional, trimmed, empty strings normalized to `null`, maximum 500 characters.
 
 ---
@@ -330,13 +337,13 @@ Every validation rule is enforced on the **client** (inline UX feedback), in the
 
 All three report endpoints run parallel parameterized SQL queries (`AVG`, `MIN`, `MAX`, `COUNT`) scoped to `user_id = req.user.id` and return a consistent `ReportResponse` containing `metrics`, `slotBreakdown` (always 4 ordered slots), and `trend` (every calendar day in the window, with `null` values on unlogged days).
 
-| Report Type | Endpoint | Rule | Example (`asOf` / `date` = `2026-01-10`) | Leap-Year Example (`asOf` = `2024-03-10`) |
+| Report Type | Endpoint | Rule | Example (`asOf` / `date` = `2026-10-15`) | Year-Rollover / Leap Example |
 | --- | --- | --- | --- | --- |
-| **Daily** | `GET /api/reports/daily?date=YYYY-MM-DD` | Single day (`date` to `date`), defaults to today. Includes raw `readings`. | `2026-01-10` → `2026-01-10` | `2024-03-10` → `2024-03-10` |
-| **Month-to-Date** | `GET /api/reports/month-to-date?asOf=YYYY-MM-DD` | 1st of `asOf`'s month through `asOf`, inclusive. | `2026-01-01` → `2026-01-10` (10 days) | `2024-03-01` → `2024-03-10` (10 days) |
-| **Previous Calendar Month** | `GET /api/reports/previous-month?asOf=YYYY-MM-DD` | Full preceding calendar month (handles Jan→Dec year rollover & leap Feb). | `2025-12-01` → `2025-12-31` (31 days) | `2024-02-01` → `2024-02-29` (29 days) |
+| **Daily** | `GET /api/reports/daily?date=YYYY-MM-DD` | Single day (`date` to `date`), defaults to today. Includes raw `readings` with slots. | `2026-10-15` → `2026-10-15` | `2026-01-01` → `2026-01-01` |
+| **Month-to-Date** | `GET /api/reports/month-to-date?asOf=YYYY-MM-DD` | 1st of selected month through selected date inclusive (later dates excluded). | `2026-10-01` → `2026-10-15` (15 days; `2026-10-16` excluded) | `2026-01-01` → `2026-01-01` (1 day) |
+| **Monthly (Previous Calendar Month)** | `GET /api/reports/previous-month?asOf=YYYY-MM-DD` | Entire previous calendar month relative to selected date (not current month or last 30 days). | `2026-09-01` → `2026-09-30` (30 days) | `2026-01-01` → `2025-12-01`–`2025-12-31`; `2024-03-10` → `2024-02-01`–`2024-02-29` |
 
-Future dates passed to `date` or `asOf` are rejected with `400 FUTURE_DATE_NOT_ALLOWED`. Empty periods return `{ average: null, lowest: null, highest: null, count: 0 }`.
+Future dates passed to `date` or `asOf` are rejected with `400 FUTURE_DATE_NOT_ALLOWED` (`"Date cannot be in the future."`). Averages are rounded to one decimal place (and displayed with `.toFixed(1)`). Empty periods return `{ average: null, lowest: null, highest: null, count: 0 }` (never `NaN` or misleading `0` averages). Reports query PostgreSQL live with no stale caching, so edits and deletions recalculate immediately.
 
 ---
 
@@ -375,8 +382,9 @@ All endpoints are rooted at `/api`. Error responses follow the consistent envelo
 | `GET` | `/api/readings/export` | Required | Query: `date`, `from`, `to`, `slot`, `search` | `200` `text/csv` attachment (`sweety-readings.csv`) | `400`, `401` |
 | `GET` | `/api/readings/date/:date` | Required | Path: `date` (`YYYY-MM-DD`) | `200` `{ "date": "2026-12-31", "completedCount": 2, "slots": [4 ordered DailySlotEntry objects] }` | `400`, `401` |
 | `GET` | `/api/readings/:id` | Required | Path: `id` (UUID) | `200` `{ "reading": GlucoseReading }` | `400`, `401`, `404` |
-| `POST` | `/api/readings` | Required | `{ "readingDate": "2026-12-31", "timeSlot": "FASTING", "valueMgDl": 105, "notes": "Hydrated well." }` | `201` `{ "reading": GlucoseReading }` | `400`, `401`, `409` |
+| `POST` | `/api/readings` | Required | `{ "readingDate": "2026-10-15", "timeSlot": "AFTER_LUNCH", "valueMgDl": 128, "notes": "Hydrated well." }` | `201` `{ "reading": GlucoseReading }` | `400`, `401`, `409` |
 | `PUT` | `/api/readings/:id` | Required | Any subset of `{ readingDate, timeSlot, valueMgDl, notes }` (at least one field) | `200` `{ "reading": GlucoseReading }` | `400`, `401`, `404`, `409` |
+| `PATCH` | `/api/readings/:id` | Required | Partial update; identical validation & ownership rules as `PUT` | `200` `{ "reading": GlucoseReading }` | `400`, `401`, `404`, `409` |
 | `DELETE` | `/api/readings/:id` | Required | Path: `id` (UUID) | `200` `{ "deleted": true, "id": "uuid" }` | `400`, `401`, `404` |
 
 ### Reports
@@ -392,9 +400,9 @@ curl -X POST http://localhost:4000/api/readings \
   -H "Authorization: Bearer <TOKEN>" \
   -H "Content-Type: application/json" \
   -d '{
-    "readingDate": "2026-12-31",
-    "timeSlot": "BEFORE_DINNER",
-    "valueMgDl": 118,
+    "readingDate": "2026-10-15",
+    "timeSlot": "AFTER_LUNCH",
+    "valueMgDl": 128,
     "notes": "Evening walk beforehand."
   }'
 ```
@@ -402,9 +410,9 @@ curl -X POST http://localhost:4000/api/readings \
 {
   "reading": {
     "id": "b1d7c4f6-8f12-4c11-94c8-2f76a9d1e001",
-    "readingDate": "2026-12-31",
-    "timeSlot": "BEFORE_DINNER",
-    "valueMgDl": 118,
+    "readingDate": "2026-10-15",
+    "timeSlot": "AFTER_LUNCH",
+    "valueMgDl": 128,
     "notes": "Evening walk beforehand.",
     "createdAt": "2026-12-31T13:40:00.000Z",
     "updatedAt": "2026-12-31T13:40:00.000Z"
@@ -417,7 +425,7 @@ curl -X POST http://localhost:4000/api/readings \
 {
   "error": {
     "code": "DUPLICATE_SLOT",
-    "message": "A Before Dinner reading for 2026-12-31 already exists."
+    "message": "You already have an After lunch reading for this date."
   }
 }
 ```
@@ -445,10 +453,10 @@ npm test
 ### Verified Test Suite (`vitest run`)
 - **`server/tests/date.unit.test.ts` (6 tests):** Gregorian calendar validation (including leap/non-leap Feb), MTD ranges, previous-calendar-month year rollover (`2026-01-15` → Dec 2025) and leap Feb (`2024-03-10` → Feb 29, `2025-03-10` → Feb 28), inclusive date enumeration, future comparison, and IANA timezone formatting.
 - **`server/tests/auth.api.test.ts` (6 tests):** Registration with `HttpOnly` cookie & Bearer JWT, case-insensitive duplicate email `409`, validation errors, login success/failure, protected `/me` & logout cookie clearing, health check & OpenAPI spec serving.
-- **`server/tests/readings.api.test.ts` (6 tests):** Full CRUD lifecycle & ordered 4-slot daily view, duplicate slot `409` on both create and update, range (`20–600` integer) & future-date validation, strict two-user isolation (`404` on foreign IDs), filtering/sorting/CSV export formula injection neutralization, unauthenticated `401` & invalid UUID `400`.
-- **`server/tests/reports.api.test.ts` (3 tests):** Daily, MTD, and previous-month aggregations across the Jan→Dec year boundary with cross-user outlier isolation, empty-range `null` summary handling, and future-date rejection on all three endpoints.
+- **`server/tests/readings.api.test.ts` (8 tests):** Full CRUD lifecycle (`POST`, `PUT`, `PATCH`, `DELETE`) & ordered 4-slot daily view; exact `40–600` whole-number boundary tests (`39, 40, 41, 599, 600, 601, 0, -100, 5000, 40.5, "", null, missing, "abc", "100"`) across `POST`/`PUT`/`PATCH`; obsolete slot rejection (`FASTING`, `BEFORE_LUNCH`, `BEFORE_DINNER`, `BEDTIME`); exact duplicate-slot, max-4 daily limit, and future-date messages; 5-way concurrent duplicate POST race test (`1 × 201`, `4 × 409`, zero `500`); raw PostgreSQL `CHECK` constraint assertions (`23514`); strict two-user isolation (`404` on foreign IDs); CSV export formula injection neutralization.
+- **`server/tests/reports.api.test.ts` (4 tests):** `2026-10-15` Daily, MTD (excluding `2026-10-16`), and Monthly (`2026-09-01..2026-09-30`) with cross-user outlier isolation and recalculation after edit & delete; Jan 1 year rollover (`2025-12`) and leap/non-leap February (`2024-02-29` vs `2025-02-28`); empty-range `null` summary handling; future-date rejection with exact message.
 
-**Latest verified run:** `4 passed (4)` test files, **`21 passed (21)`** tests in `4.63s` (against PostgreSQL 18.3). Both `server` and `client` pass `tsc --noEmit` and production builds cleanly.
+**Latest verified run:** `4 passed (4)` test files, **`24 passed (24)`** tests in `3.13s` (against PostgreSQL 18.3). Both `server` and `client` pass `tsc --noEmit` and production builds cleanly.
 
 ### Known Gaps (Honest Notes)
 - Frontend unit/component tests (e.g., React Testing Library) and automated Playwright E2E specs are not yet added; UI flows were verified manually via live browser inspection on both desktop (`1280×800`) and mobile (`390×844`).
@@ -487,7 +495,7 @@ npm test
 
 ## 16. Assumptions, Limitations & Future Improvements
 
-- **Assumptions:** Readings use `mg/dL` integers (`20–600`) across four fixed daily slots (`FASTING`, `BEFORE_LUNCH`, `BEFORE_DINNER`, `BEDTIME`). "Today" is evaluated using `APP_TIMEZONE` on the server for deterministic validation.
+- **Assumptions:** Readings use `mg/dl` whole numbers (`40–600`) across four fixed daily slots (`MORNING_FASTING`, `AFTER_BREAKFAST`, `AFTER_LUNCH`, `AFTER_DINNER`). "Today" is evaluated using `APP_TIMEZONE` on the server for deterministic future-date validation and default report dates.
 - **Limitations:** Single global unit (`mg/dL`); no password reset email flow, refresh token rotation, or client-side timezone header negotiation yet (if server `APP_TIMEZONE` differs from browser timezone around midnight, "today" follows the server setting).
 - **Realistic future improvements:**
   1. Add `mmol/L` display conversion toggle per user preference.
@@ -501,14 +509,14 @@ npm test
 ## 17. Demo Walkthrough (2–3 Minutes)
 
 1. **Login (~20s):** Open `http://localhost:5173`, click **Use demo**, then **Sign in** to load the seeded 65-day synthetic account.
-2. **Overview (~30s):** Point out the selected date, `2 of 4 slots logged` progress bar, **Recorded** (`Fasting`, `Before Lunch`) vs **Empty** (`Before Dinner`, `Bedtime`) cards, and day summary cards.
-3. **Create & Validation (~35s):** Click **+ Log** on **Before Dinner**, enter `999` to show inline validation (`Value must be between 20 and 600 mg/dL.`), then enter `118` + a short note and save — toast confirms and slot updates to **Recorded** (`3 of 4 slots logged`).
-4. **Edit & Delete (~25s):** Edit the **Before Dinner** value to `115`, save, then click delete and confirm in the accessible dialog (returns to **Empty**).
-5. **Readings & CSV Export (~30s):** Open **Readings**, filter by `Fasting` and search `"walk"`, sort by `Highest`, and click **Export CSV**.
-6. **Reports (~35s):** Open **Reports**, walk through **Daily** (bar chart), **Month-to-Date** (spline chart + 4 metrics), and **Previous Month** (full prior calendar month), hovering over the trend chart tooltip.
+2. **Overview (~30s):** Point out the selected date, `2 of 4 slots logged` progress bar + 3D orb dial, **Recorded** (`Morning (fasting)`, `After breakfast`) vs **Empty** (`After lunch`, `After dinner`) cards, and day summary cards.
+3. **Create & Validation (~35s):** Click **+ Log** on **After lunch**, submit blank (`Please enter a glucose value.`), then `39` / `601` / `40.5` (`Value must be between 40 and 600 mg/dl.`), then enter `128` + a short note and save — toast confirms and slot updates to **Recorded** (`3 of 4 slots logged`) with the subtle 3D ripple.
+4. **Edit & Delete (~25s):** Edit the **After lunch** value to `124`, save, then click delete and confirm in the accessible dialog (returns to **Empty**).
+5. **Readings & CSV Export (~30s):** Open **Readings**, filter by `Morning (fasting)` and search `"walk"`, sort by `Highest`, and click **Export CSV**.
+6. **Reports (~35s):** Open **Reports**, walk through **Daily** (readings list + bar chart), **Month-to-Date** (spline chart + 4 metrics), and **Monthly (Previous)** (entire previous calendar month), hovering over the trend chart tooltip.
 
 ---
 
 ## 18. AI Assistance & Tools Acknowledgment
 
-This project was developed with assistance from **Google Antigravity** (AI coding assistant) for scaffolding, TypeScript/SQL implementation, test authoring, live browser visual inspection, and documentation drafting, with all architectural choices, domain rules (four daily slots, `mg/dL` integer range `20–600`, report metric definitions, and TypeScript/PostgreSQL stack), and milestone reviews confirmed by the repository owner. All database migrations, seeds, API tests, builds, and UI screens were executed and verified locally against real PostgreSQL and a live browser.
+This project was developed with assistance from **Google Antigravity** (AI coding assistant) for scaffolding, TypeScript/SQL implementation, test authoring, live browser visual inspection, and documentation drafting, with all architectural choices, domain rules (four daily slots, `mg/dl` whole-number range `40–600`, report metric definitions, and TypeScript/PostgreSQL stack), and milestone reviews confirmed by the repository owner. All database migrations, seeds, API tests, builds, and UI screens were executed and verified locally against real PostgreSQL and a live browser.
