@@ -53,7 +53,7 @@ export function SlotCard({ entry, index, isFutureBlocked, onAdd, onEdit, onDelet
               <span className="text-[34px] font-semibold leading-none tracking-[-0.035em] text-ink tabular-nums">
                 {reading.valueMgDl}
               </span>
-              <span className="text-xs font-medium text-ink-secondary">mg/dL</span>
+              <span className="text-xs font-medium text-ink-secondary">mg/dl</span>
             </div>
             <p className="mt-2 min-h-[1.25rem] text-xs leading-relaxed text-ink-secondary line-clamp-2">
               {reading.notes ? reading.notes : 'No note added'}

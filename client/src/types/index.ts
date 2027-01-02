@@ -1,4 +1,9 @@
-export const TIME_SLOTS = ['FASTING', 'BEFORE_LUNCH', 'BEFORE_DINNER', 'BEDTIME'] as const;
+export const TIME_SLOTS = [
+  'MORNING_FASTING',
+  'AFTER_BREAKFAST',
+  'AFTER_LUNCH',
+  'AFTER_DINNER',
+] as const;
 
 export type TimeSlot = (typeof TIME_SLOTS)[number];
 
@@ -62,7 +67,7 @@ export type ReportType = 'daily' | 'month-to-date' | 'previous-month';
 export interface ReportResponse {
   type: ReportType;
   label: string;
-  unit: 'mg/dL';
+  unit: 'mg/dl';
   startDate: string;
   endDate: string;
   metrics: ReportMetrics;

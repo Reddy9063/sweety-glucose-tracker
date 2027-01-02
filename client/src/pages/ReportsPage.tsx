@@ -12,7 +12,7 @@ import type { ReportResponse, ReportType } from '@/types';
 const REPORT_TABS: Array<{ value: ReportType; label: string }> = [
   { value: 'daily', label: 'Daily' },
   { value: 'month-to-date', label: 'Month-to-Date' },
-  { value: 'previous-month', label: 'Previous Month' },
+  { value: 'previous-month', label: 'Monthly (Previous)' },
 ];
 
 export function ReportsPage() {
@@ -46,8 +46,10 @@ export function ReportsPage() {
   }, [activeTab, referenceDate, loadReport]);
 
   const metrics = report?.metrics;
-  const formatValue = (v: number | null | undefined) =>
+  const formatWhole = (v: number | null | undefined) =>
     v === null || v === undefined ? '—' : String(v);
+  const formatAverage = (v: number | null | undefined) =>
+    v === null || v === undefined ? '—' : v.toFixed(1);
 
   return (
     <motion.div
@@ -141,24 +143,24 @@ export function ReportsPage() {
               <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
                 <MetricCard
                   label="Average"
-                  value={formatValue(metrics?.average)}
-                  unit={metrics?.average !== null ? 'mg/dL' : undefined}
-                  caption="Mean of recorded entries"
+                  value={formatAverage(metrics?.average)}
+                  unit={metrics?.average !== null ? 'mg/dl' : undefined}
+                  caption="Rounded to 1 decimal place"
                   icon={Activity}
                   index={0}
                 />
                 <MetricCard
                   label="Lowest"
-                  value={formatValue(metrics?.lowest)}
-                  unit={metrics?.lowest !== null ? 'mg/dL' : undefined}
+                  value={formatWhole(metrics?.lowest)}
+                  unit={metrics?.lowest !== null ? 'mg/dl' : undefined}
                   caption="Minimum logged value"
                   icon={TrendingDown}
                   index={1}
                 />
                 <MetricCard
                   label="Highest"
-                  value={formatValue(metrics?.highest)}
-                  unit={metrics?.highest !== null ? 'mg/dL' : undefined}
+                  value={formatWhole(metrics?.highest)}
+                  unit={metrics?.highest !== null ? 'mg/dl' : undefined}
                   caption="Maximum logged value"
                   icon={TrendingUp}
                   index={2}
@@ -167,9 +169,11 @@ export function ReportsPage() {
                   label="Reading count"
                   value={String(metrics?.count ?? 0)}
                   caption={
-                    (metrics?.count ?? 0) === 1
-                      ? '1 entry in this window'
-                      : `${metrics?.count ?? 0} entries in this window`
+                    (metrics?.count ?? 0) === 0
+                      ? 'No readings in this window'
+                      : (metrics?.count ?? 0) === 1
+                        ? '1 entry in this window'
+                        : `${metrics?.count ?? 0} entries in this window`
                   }
                   icon={Hash}
                   index={3}
@@ -186,11 +190,11 @@ export function ReportsPage() {
                   </h2>
                   <p className="text-xs text-ink-tertiary">
                     {activeTab === 'daily'
-                      ? 'Individual recorded values (mg/dL) for the selected date.'
-                      : 'Mean daily glucose value (mg/dL) across the selected calendar window.'}
+                      ? 'Individual recorded values (mg/dl) for the selected date.'
+                      : 'Mean daily glucose value (mg/dl) across the selected calendar window.'}
                   </p>
                 </div>
-                <span className="text-[11px] font-medium text-ink-tertiary">Unit: mg/dL</span>
+                <span className="text-[11px] font-medium text-ink-tertiary">Unit: mg/dl</span>
               </div>
 
               {loading || !report ? (
@@ -199,6 +203,52 @@ export function ReportsPage() {
                 <TrendChart report={report} />
               )}
             </section>
+
+            {/* Daily readings list (explicitly lists each reading with its slot) */}
+            {activeTab === 'daily' && !loading && report && (
+              <section className="overflow-hidden rounded-2xl border border-border bg-surface">
+                <div className="border-b border-border px-5 py-3.5">
+                  <h2 className="text-sm font-semibold text-ink">Readings on this date</h2>
+                </div>
+                {report.readings && report.readings.length > 0 ? (
+                  <ul className="divide-y divide-border">
+                    {report.readings.map((entry) => {
+                      const slotMeta = report.slotBreakdown.find(
+                        (s) => s.timeSlot === entry.timeSlot,
+                      );
+                      return (
+                        <li
+                          key={entry.id}
+                          className="flex flex-col gap-1 px-5 py-3.5 sm:flex-row sm:items-center sm:justify-between"
+                        >
+                          <div className="flex items-center gap-3">
+                            <span className="inline-flex items-center rounded-full bg-sage-soft px-2.5 py-0.5 text-xs font-medium text-sage">
+                              {slotMeta?.label ?? entry.timeSlot}
+                            </span>
+                            {entry.notes && (
+                              <span className="text-xs text-ink-secondary">{entry.notes}</span>
+                            )}
+                          </div>
+                          <span className="text-sm font-semibold text-ink tabular-nums">
+                            {entry.valueMgDl}{' '}
+                            <span className="text-xs font-normal text-ink-tertiary">mg/dl</span>
+                          </span>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                ) : (
+                  <div className="px-5 py-10 text-center">
+                    <p className="text-sm font-medium text-ink-secondary">
+                      No readings recorded for this date
+                    </p>
+                    <p className="mt-1 text-xs text-ink-tertiary">
+                      Log a reading on the Overview page to populate daily metrics and entries.
+                    </p>
+                  </div>
+                )}
+              </section>
+            )}
 
             {/* Time slot breakdown table */}
             <section className="overflow-hidden rounded-2xl border border-border bg-surface">
@@ -230,13 +280,13 @@ export function ReportsPage() {
                           <tr key={row.timeSlot} className="hover:bg-canvas/40">
                             <td className="px-5 py-3 font-medium text-ink">{row.label}</td>
                             <td className="px-5 py-3 text-right text-ink">
-                              {row.average !== null ? `${row.average} mg/dL` : '—'}
+                              {row.average !== null ? `${row.average.toFixed(1)} mg/dl` : '—'}
                             </td>
                             <td className="px-5 py-3 text-right text-ink-secondary">
-                              {row.lowest !== null ? `${row.lowest} mg/dL` : '—'}
+                              {row.lowest !== null ? `${row.lowest} mg/dl` : '—'}
                             </td>
                             <td className="px-5 py-3 text-right text-ink-secondary">
-                              {row.highest !== null ? `${row.highest} mg/dL` : '—'}
+                              {row.highest !== null ? `${row.highest} mg/dl` : '—'}
                             </td>
                             <td className="px-5 py-3 text-right text-ink-secondary">{row.count}</td>
                           </tr>
@@ -261,9 +311,9 @@ export function ReportsPage() {
                               Avg
                             </p>
                             <p className="mt-0.5 font-semibold text-ink">
-                              {row.average !== null ? `${row.average}` : '—'}
+                              {row.average !== null ? `${row.average.toFixed(1)}` : '—'}
                               {row.average !== null && (
-                                <span className="ml-0.5 font-normal text-ink-tertiary">mg/dL</span>
+                                <span className="ml-0.5 font-normal text-ink-tertiary">mg/dl</span>
                               )}
                             </p>
                           </div>

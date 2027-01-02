@@ -53,7 +53,7 @@ export function DeleteConfirmDialog({
                     </span>{' '}
                     entry of{' '}
                     <span className="font-medium text-ink tabular-nums">
-                      {reading.valueMgDl} mg/dL
+                      {reading.valueMgDl} mg/dl
                     </span>{' '}
                     on <span className="font-medium text-ink">{formatReadableDate(reading.readingDate)}</span>.
                   </AlertDialog.Description>

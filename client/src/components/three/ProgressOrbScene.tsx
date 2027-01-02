@@ -58,7 +58,7 @@ function ProgressDial({ completedSlots, pulseKey, reducedMotion }: DialProps) {
   const moodTint = TIME_MOOD_COLORS[activeMoodIndex] ?? '#F4FAF8';
 
   const nodePositions = useMemo(() => {
-    // 4 slots arranged cleanly clockwise from top-left (Fasting -> Before Lunch -> Before Dinner -> Bedtime)
+    // 4 slots arranged cleanly clockwise from top-left (Morning -> After breakfast -> After lunch -> After dinner)
     const angles = [135, 45, -45, -135];
     const radius = 0.92;
     return angles.map((deg) => {

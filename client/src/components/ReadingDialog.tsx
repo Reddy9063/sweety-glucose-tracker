@@ -45,7 +45,7 @@ export function ReadingDialog({
   const isEditing = Boolean(editingReading);
 
   const [readingDate, setReadingDate] = useState(defaultDate ?? today);
-  const [timeSlot, setTimeSlot] = useState<TimeSlot>(defaultSlot ?? 'FASTING');
+  const [timeSlot, setTimeSlot] = useState<TimeSlot>(defaultSlot ?? 'MORNING_FASTING');
   const [valueInput, setValueInput] = useState('');
   const [notes, setNotes] = useState('');
   const [errors, setErrors] = useState<FieldErrors>({});
@@ -60,7 +60,7 @@ export function ReadingDialog({
         setNotes(editingReading.notes ?? '');
       } else {
         setReadingDate(defaultDate ?? today);
-        setTimeSlot(defaultSlot ?? 'FASTING');
+        setTimeSlot(defaultSlot ?? 'MORNING_FASTING');
         setValueInput('');
         setNotes('');
       }
@@ -75,17 +75,19 @@ export function ReadingDialog({
     if (!readingDate || !/^\d{4}-\d{2}-\d{2}$/.test(readingDate)) {
       nextErrors.readingDate = 'Please select a valid calendar date.';
     } else if (readingDate > today) {
-      nextErrors.readingDate = 'Future dates cannot be logged.';
+      nextErrors.readingDate = 'Date cannot be in the future.';
     }
 
     const trimmedValue = valueInput.trim();
-    const numericValue = Number(trimmedValue);
     if (!trimmedValue) {
       nextErrors.valueMgDl = 'Please enter a glucose value.';
-    } else if (!Number.isFinite(numericValue) || !Number.isInteger(numericValue)) {
-      nextErrors.valueMgDl = 'Enter a whole number in mg/dL.';
-    } else if (numericValue < 20 || numericValue > 600) {
-      nextErrors.valueMgDl = 'Value must be between 20 and 600 mg/dL.';
+    } else if (!/^-?\d+$/.test(trimmedValue)) {
+      nextErrors.valueMgDl = 'Value must be between 40 and 600 mg/dl.';
+    } else {
+      const numericValue = Number(trimmedValue);
+      if (!Number.isSafeInteger(numericValue) || numericValue < 40 || numericValue > 600) {
+        nextErrors.valueMgDl = 'Value must be between 40 and 600 mg/dl.';
+      }
     }
 
     if (notes.trim().length > 500) {
@@ -93,7 +95,7 @@ export function ReadingDialog({
     }
 
     setErrors(nextErrors);
-    return Object.keys(nextErrors).length === 0 ? numericValue : null;
+    return Object.keys(nextErrors).length === 0 ? Number(trimmedValue) : null;
   }
 
   async function handleSubmit(event: FormEvent) {
@@ -113,8 +115,10 @@ export function ReadingDialog({
       onOpenChange(false);
     } catch (err) {
       if (err instanceof ApiError) {
-        if (err.code === 'DUPLICATE_SLOT') {
+        if (err.code === 'DUPLICATE_SLOT' || err.code === 'MAX_DAILY_READINGS') {
           setErrors({ form: err.message });
+        } else if (err.code === 'FUTURE_DATE_NOT_ALLOWED') {
+          setErrors({ readingDate: err.message, form: err.message });
         } else if (err.details) {
           setErrors({
             readingDate: err.details.readingDate,
@@ -163,7 +167,7 @@ export function ReadingDialog({
                         {isEditing ? 'Edit reading' : 'Log glucose reading'}
                       </Dialog.Title>
                       <Dialog.Description className="mt-1 text-xs text-ink-secondary">
-                        Record one value per daily time slot in mg/dL (range 20–600).
+                        Record one value per daily time slot (whole number, 40–600 mg/dl).
                       </Dialog.Description>
                     </div>
                     <Dialog.Close asChild>
@@ -236,28 +240,30 @@ export function ReadingDialog({
                         htmlFor="reading-value"
                         className="block text-xs font-medium text-ink"
                       >
-                        Glucose reading (mg/dL)
+                        Glucose reading (mg/dl)
                       </Label.Root>
                       <div className="relative">
                         <Input
                           id="reading-value"
-                          type="number"
+                          type="text"
                           inputMode="numeric"
-                          min={20}
-                          max={600}
-                          step={1}
-                          placeholder="e.g. 104"
+                          placeholder="Whole number (40–600)"
                           value={valueInput}
                           onChange={(e) => setValueInput(e.target.value)}
                           aria-invalid={Boolean(errors.valueMgDl)}
+                          aria-describedby="reading-value-hint"
                           className="pr-16 tabular-nums font-medium"
                         />
                         <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-xs font-medium text-ink-tertiary">
-                          mg/dL
+                          mg/dl
                         </span>
                       </div>
-                      {errors.valueMgDl && (
+                      {errors.valueMgDl ? (
                         <p className="text-xs text-danger">{errors.valueMgDl}</p>
+                      ) : (
+                        <p id="reading-value-hint" className="text-[11px] text-ink-tertiary">
+                          Whole number between 40 and 600 mg/dl.
+                        </p>
                       )}
                     </div>
 

@@ -1,4 +1,4 @@
-import { Moon, Sun, Sunrise, Sunset, type LucideIcon } from 'lucide-react';
+import { Coffee, Moon, Sun, Sunrise, type LucideIcon } from 'lucide-react';
 import type { TimeSlot } from '@/types';
 
 export interface SlotMeta {
@@ -10,39 +10,39 @@ export interface SlotMeta {
 }
 
 export const SLOT_META: Record<TimeSlot, SlotMeta> = {
-  FASTING: {
-    value: 'FASTING',
-    label: 'Fasting',
-    shortLabel: 'Fasting',
-    hint: 'Morning before breakfast',
+  MORNING_FASTING: {
+    value: 'MORNING_FASTING',
+    label: 'Morning (fasting)',
+    shortLabel: 'Morning',
+    hint: 'Before breakfast check',
     icon: Sunrise,
   },
-  BEFORE_LUNCH: {
-    value: 'BEFORE_LUNCH',
-    label: 'Before Lunch',
+  AFTER_BREAKFAST: {
+    value: 'AFTER_BREAKFAST',
+    label: 'After breakfast',
+    shortLabel: 'Breakfast',
+    hint: 'Post-breakfast reading',
+    icon: Coffee,
+  },
+  AFTER_LUNCH: {
+    value: 'AFTER_LUNCH',
+    label: 'After lunch',
     shortLabel: 'Lunch',
-    hint: 'Midday pre-meal check',
+    hint: 'Post-lunch reading',
     icon: Sun,
   },
-  BEFORE_DINNER: {
-    value: 'BEFORE_DINNER',
-    label: 'Before Dinner',
+  AFTER_DINNER: {
+    value: 'AFTER_DINNER',
+    label: 'After dinner',
     shortLabel: 'Dinner',
-    hint: 'Evening pre-meal check',
-    icon: Sunset,
-  },
-  BEDTIME: {
-    value: 'BEDTIME',
-    label: 'Bedtime',
-    shortLabel: 'Bedtime',
-    hint: 'End-of-day reading',
+    hint: 'Post-dinner reading',
     icon: Moon,
   },
 };
 
 export const ORDERED_SLOTS: SlotMeta[] = [
-  SLOT_META.FASTING,
-  SLOT_META.BEFORE_LUNCH,
-  SLOT_META.BEFORE_DINNER,
-  SLOT_META.BEDTIME,
+  SLOT_META.MORNING_FASTING,
+  SLOT_META.AFTER_BREAKFAST,
+  SLOT_META.AFTER_LUNCH,
+  SLOT_META.AFTER_DINNER,
 ];

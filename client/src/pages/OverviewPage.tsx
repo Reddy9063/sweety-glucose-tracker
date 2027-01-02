@@ -43,7 +43,7 @@ export function OverviewPage() {
 
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editingReading, setEditingReading] = useState<GlucoseReading | null>(null);
-  const [defaultSlot, setDefaultSlot] = useState<TimeSlot>('FASTING');
+  const [defaultSlot, setDefaultSlot] = useState<TimeSlot>('MORNING_FASTING');
 
   const [deletingTarget, setDeletingTarget] = useState<GlucoseReading | null>(null);
   const [deleting, setDeleting] = useState(false);
@@ -78,7 +78,7 @@ export function OverviewPage() {
   const dayHighest = recordedValues.length > 0 ? String(Math.max(...recordedValues)) : '—';
   const completedCount = data?.completedCount ?? 0;
   const firstEmptySlot =
-    data?.slots.find((s) => s.reading === null)?.timeSlot ?? 'FASTING';
+    data?.slots.find((s) => s.reading === null)?.timeSlot ?? 'MORNING_FASTING';
 
   function openAddDialog(slot?: TimeSlot) {
     setEditingReading(null);
@@ -99,10 +99,10 @@ export function OverviewPage() {
   }) {
     if (editingReading) {
       await api.readings.update(editingReading.id, payload);
-      toast.success('Reading updated', `${payload.valueMgDl} mg/dL saved.`);
+      toast.success('Reading updated', `${payload.valueMgDl} mg/dl saved.`);
     } else {
       await api.readings.create(payload);
-      toast.success('Reading logged', `${payload.valueMgDl} mg/dL recorded.`);
+      toast.success('Reading logged', `${payload.valueMgDl} mg/dl recorded.`);
     }
     if (payload.readingDate !== selectedDate) {
       setSelectedDate(payload.readingDate);
@@ -271,7 +271,7 @@ export function OverviewPage() {
           <h2 id="slots-heading" className="text-sm font-semibold text-ink">
             Daily time slots
           </h2>
-          <span className="text-xs text-ink-tertiary">Units in mg/dL</span>
+          <span className="text-xs text-ink-tertiary">Units in mg/dl</span>
         </div>
 
         {error ? (
@@ -316,7 +316,7 @@ export function OverviewPage() {
           <MetricCard
             label="Day average"
             value={dayAverage}
-            unit={recordedValues.length > 0 ? 'mg/dL' : undefined}
+            unit={recordedValues.length > 0 ? 'mg/dl' : undefined}
             caption={
               recordedValues.length > 0
                 ? `Across ${recordedValues.length} ${recordedValues.length === 1 ? 'reading' : 'readings'}`
@@ -328,7 +328,7 @@ export function OverviewPage() {
           <MetricCard
             label="Lowest"
             value={dayLowest}
-            unit={recordedValues.length > 0 ? 'mg/dL' : undefined}
+            unit={recordedValues.length > 0 ? 'mg/dl' : undefined}
             caption="Minimum recorded value"
             icon={TrendingDown}
             index={1}
@@ -336,7 +336,7 @@ export function OverviewPage() {
           <MetricCard
             label="Highest"
             value={dayHighest}
-            unit={recordedValues.length > 0 ? 'mg/dL' : undefined}
+            unit={recordedValues.length > 0 ? 'mg/dl' : undefined}
             caption="Maximum recorded value"
             icon={TrendingUp}
             index={2}

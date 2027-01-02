@@ -349,7 +349,7 @@ export function ReadingsPage() {
                           <span className="text-[15px] font-semibold text-ink">
                             {item.valueMgDl}
                           </span>{' '}
-                          <span className="text-xs text-ink-tertiary">mg/dL</span>
+                          <span className="text-xs text-ink-tertiary">mg/dl</span>
                         </td>
                         <td className="max-w-xs truncate px-5 py-3.5 text-xs text-ink-secondary">
                           {item.notes || <span className="text-ink-tertiary">—</span>}
@@ -400,7 +400,7 @@ export function ReadingsPage() {
                           <span className="text-xl font-semibold text-ink tabular-nums">
                             {item.valueMgDl}
                             <span className="ml-1 text-xs font-normal text-ink-tertiary">
-                              mg/dL
+                              mg/dl
                             </span>
                           </span>
                           <span className="inline-flex items-center rounded-full bg-sage-soft px-2 py-0.5 text-[11px] font-medium text-sage">

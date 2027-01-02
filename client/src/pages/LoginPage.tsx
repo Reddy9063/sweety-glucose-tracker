@@ -77,7 +77,7 @@ export function LoginPage() {
             </p>
             <ul className="space-y-2 pt-1 text-xs text-ink-secondary">
               {[
-                'Four daily slots: Fasting, Before Lunch, Before Dinner, Bedtime',
+                'Four daily slots: Morning (fasting), After breakfast, After lunch, After dinner',
                 'Daily, month-to-date, and previous calendar month reports',
                 'Account-scoped storage with CSV export for personal records',
               ].map((item) => (

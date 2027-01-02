@@ -39,10 +39,10 @@ function RangeTooltip({ active, payload }: RangeTooltipProps) {
       <p className="font-semibold text-ink">{formatShortDate(point.date)}</p>
       <div className="mt-1.5 space-y-0.5 tabular-nums">
         <p className="text-ink-secondary">
-          Average: <span className="font-semibold text-sage">{point.average} mg/dL</span>
+          Average: <span className="font-semibold text-sage">{point.average} mg/dl</span>
         </p>
         <p className="text-ink-secondary">
-          Range: <span className="font-medium text-ink">{point.lowest}–{point.highest} mg/dL</span>
+          Range: <span className="font-medium text-ink">{point.lowest}–{point.highest} mg/dl</span>
         </p>
         <p className="text-ink-tertiary">
           {point.count} {point.count === 1 ? 'reading' : 'readings'}
@@ -70,7 +70,7 @@ function SlotTooltip({ active, payload }: SlotTooltipProps) {
   return (
     <div className="rounded-xl border border-border bg-surface px-3.5 py-2 text-xs shadow-[0_8px_24px_rgba(30,36,33,0.1)]">
       <p className="font-semibold text-ink">{item.label}</p>
-      <p className="mt-0.5 text-sage font-semibold tabular-nums">{item.value} mg/dL</p>
+      <p className="mt-0.5 text-sage font-semibold tabular-nums">{item.value} mg/dl</p>
     </div>
   );
 }
@@ -121,7 +121,7 @@ export function TrendChart({ report }: TrendChartProps) {
               fill="#2D6A5F"
               radius={[8, 8, 2, 2]}
               maxBarSize={56}
-              name="Reading (mg/dL)"
+              name="Reading (mg/dl)"
             />
           </BarChart>
         </ResponsiveContainer>
@@ -172,7 +172,7 @@ export function TrendChart({ report }: TrendChartProps) {
             connectNulls
             dot={{ r: 2.5, fill: '#2D6A5F', strokeWidth: 0 }}
             activeDot={{ r: 5, fill: '#2D6A5F', stroke: '#FFFFFF', strokeWidth: 2 }}
-            name="Daily average (mg/dL)"
+            name="Daily average (mg/dl)"
           />
         </AreaChart>
       </ResponsiveContainer>
