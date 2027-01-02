@@ -9,6 +9,8 @@ info:
     dinner). For personal record-keeping only; does not provide medical advice
     or diagnoses.
 servers:
+  - url: https://sweety-glucose-tracker-three.vercel.app
+    description: Production server (Vercel)
   - url: http://localhost:4000
     description: Local development server
 tags:
