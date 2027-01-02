@@ -508,11 +508,11 @@ npm test
 
 ---
 
-## 16. Assumptions, Limitations & Future Improvements
+## 16. Notes — Assumptions, Limitations & What I'd Improve Next
 
 - **Assumptions:** Readings use `mg/dl` whole numbers (`40–600`) across four fixed daily slots (`MORNING_FASTING`, `AFTER_BREAKFAST`, `AFTER_LUNCH`, `AFTER_DINNER`). "Today" is evaluated using `APP_TIMEZONE` on the server for deterministic future-date validation and default report dates.
-- **Limitations:** Single global unit (`mg/dL`); no password reset email flow, refresh token rotation, or client-side timezone header negotiation yet (if server `APP_TIMEZONE` differs from browser timezone around midnight, "today" follows the server setting).
-- **Realistic future improvements:**
+- **Limitations:** Single global unit (`mg/dl`); no password reset email flow, refresh token rotation, or client-side timezone header negotiation yet (if server `APP_TIMEZONE` differs from browser timezone around midnight, "today" follows the server setting).
+- **What I'd improve with more time:**
   1. Add `mmol/L` display conversion toggle per user preference.
   2. Support per-user timezone setting saved in `users` for accurate midnight boundaries worldwide.
   3. Add React Testing Library + Playwright E2E tests in GitHub Actions CI.
@@ -524,14 +524,8 @@ npm test
 ## 17. Demo Walkthrough (2–3 Minutes)
 
 1. **Login (~20s):** Open `http://localhost:5173`, click **Use demo**, then **Sign in** to load the seeded 65-day synthetic account.
-2. **Overview (~30s):** Point out the selected date, `2 of 4 slots logged` progress bar + 3D orb dial, **Recorded** (`Morning (fasting)`, `After breakfast`) vs **Empty** (`After lunch`, `After dinner`) cards, and day summary cards.
-3. **Create & Validation (~35s):** Click **+ Log** on **After lunch**, submit blank (`Please enter a glucose value.`), then `39` / `601` / `40.5` (`Value must be between 40 and 600 mg/dl.`), then enter `128` + a short note and save — toast confirms and slot updates to **Recorded** (`3 of 4 slots logged`) with the subtle 3D ripple.
+2. **Overview (~30s):** Point out the selected date, `2 of 4 slots logged` progress bar + 3D lab scene, **Recorded** (`Morning (fasting)`, `After breakfast`) vs **Empty** (`After lunch`, `After dinner`) slots, and latest reading overlay.
+3. **Create & Validation (~35s):** Click **+ Log** on **After lunch**, submit blank (`Please enter a glucose value.`), then `39` / `601` / `40.5` (`Value must be between 40 and 600 mg/dl.`), then enter `128` + a short note and save — toast confirms and slot updates with the traveling 3D pulse.
 4. **Edit & Delete (~25s):** Edit the **After lunch** value to `124`, save, then click delete and confirm in the accessible dialog (returns to **Empty**).
-5. **Readings & CSV Export (~30s):** Open **Readings**, filter by `Morning (fasting)` and search `"walk"`, sort by `Highest`, and click **Export CSV**.
+5. **Readings & CSV Export (~30s):** Open **History**, filter by `Morning (fasting)` and search `"walk"`, sort by `Highest`, and click **Export CSV**.
 6. **Reports (~35s):** Open **Reports**, walk through **Daily** (readings list + bar chart), **Month-to-Date** (spline chart + 4 metrics), and **Monthly (Previous)** (entire previous calendar month), hovering over the trend chart tooltip.
-
----
-
-## 18. AI Assistance & Tools Acknowledgment
-
-This project was developed with assistance from **Google Antigravity** (AI coding assistant) for scaffolding, TypeScript/SQL implementation, test authoring, live browser visual inspection, and documentation drafting, with all architectural choices, domain rules (four daily slots, `mg/dl` whole-number range `40–600`, report metric definitions, and TypeScript/PostgreSQL stack), and milestone reviews confirmed by the repository owner. All database migrations, seeds, API tests, builds, and UI screens were executed and verified locally against real PostgreSQL and a live browser.
