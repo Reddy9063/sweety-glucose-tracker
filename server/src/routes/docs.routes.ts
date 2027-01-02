@@ -6,11 +6,18 @@ import swaggerUi from 'swagger-ui-express';
 import { parse } from 'yaml';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const openApiPath = path.resolve(__dirname, '../../../docs/openapi.yaml');
+const candidatePaths = [
+  path.resolve(__dirname, '../../../docs/openapi.yaml'),
+  path.resolve(process.cwd(), 'docs/openapi.yaml'),
+];
 
 export const docsRouter = Router();
 
 function loadSpec() {
+  const openApiPath = candidatePaths.find((p) => fs.existsSync(p));
+  if (!openApiPath) {
+    throw new Error('OpenAPI specification file not found.');
+  }
   const raw = fs.readFileSync(openApiPath, 'utf-8');
   return { raw, document: parse(raw) as Record<string, unknown> };
 }
