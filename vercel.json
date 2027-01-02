@@ -1,10 +1,10 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "buildCommand": "npm run build && (DATABASE_URL_POOLED='' DATABASE_URL=${DATABASE_URL_UNPOOLED:-$DATABASE_URL} npm run migrate) && (DATABASE_URL_POOLED='' DATABASE_URL=${DATABASE_URL_UNPOOLED:-$DATABASE_URL} npm run seed)",
+  "buildCommand": "npm run build",
   "outputDirectory": "client/dist",
   "framework": null,
   "functions": {
-    "api/index.ts": {
+    "api/index.mjs": {
       "includeFiles": "{server/dist/**,docs/openapi.yaml}"
     }
   },
