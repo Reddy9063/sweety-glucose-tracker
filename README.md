@@ -1,5 +1,9 @@
 # Sweety — Daily Blood Glucose Tracker
 
+**Live Demo:** https://sweety-glucose-tracker-three.vercel.app  
+**Interactive API Docs (Swagger UI):** https://sweety-glucose-tracker-three.vercel.app/api/docs  
+**Demo Account (synthetic data):** `demo@sweety.example` / `DemoUser123!`
+
 Sweety is a calm, full-stack personal blood glucose logging and reporting web application built with **React**, **TypeScript**, **Express**, and **PostgreSQL**. It organizes daily readings into four consistent time slots (**Morning (fasting)**, **After breakfast**, **After lunch**, **After dinner**), enforces whole-number `40–600 mg/dl` validation and strict per-user data isolation at every layer, and turns recorded logs into clear descriptive summaries.
 
 > **Disclaimer:** Sweety is strictly a personal record-keeping application. It never infers medical risk categories or diagnoses from glucose values. All demo screenshots and seeded accounts use **100% synthetic data**.

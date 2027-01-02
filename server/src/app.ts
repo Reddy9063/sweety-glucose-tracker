@@ -14,6 +14,10 @@ import { getTodayDateString } from './utils/date.js';
 export function createApp() {
   const app = express();
 
+  // Trust Vercel's reverse proxy so express-rate-limit keys on the real client IP
+  if (process.env.VERCEL || env.NODE_ENV === 'production') {
+    app.set('trust proxy', 1);
+  }
   app.disable('x-powered-by');
   app.use(
     helmet({
