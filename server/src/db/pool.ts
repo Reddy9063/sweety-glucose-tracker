@@ -8,7 +8,7 @@ types.setTypeParser(1082, (value: string) => value);
 
 export const pool = new Pool({
   // Use pooled connection string in serverless environments when available
-  connectionString: process.env.DATABASE_URL_POOLED ?? env.DATABASE_URL,
+  connectionString: process.env.DATABASE_URL_POOLED || env.DATABASE_URL,
   max: process.env.VERCEL ? 5 : 15,
   idleTimeoutMillis: 30_000,
   connectionTimeoutMillis: 5_000,
