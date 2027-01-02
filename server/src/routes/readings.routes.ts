@@ -88,6 +88,20 @@ readingsRouter.put(
   },
 );
 
+readingsRouter.patch(
+  '/:id',
+  validate({ params: uuidParamSchema, body: updateReadingSchema }),
+  async (req, res, next) => {
+    try {
+      const id = req.params.id as string;
+      const reading = await updateReading(req.user!.id, id, req.body);
+      res.status(200).json({ reading });
+    } catch (error) {
+      next(error);
+    }
+  },
+);
+
 readingsRouter.delete('/:id', validate({ params: uuidParamSchema }), async (req, res, next) => {
   try {
     const id = req.params.id as string;

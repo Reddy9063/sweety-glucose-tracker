@@ -61,11 +61,7 @@ function resolveReferenceDate(requested?: string): string {
   const today = getTodayDateString(env.APP_TIMEZONE);
   const effective = requested ?? today;
   if (isFutureDate(effective, today)) {
-    throw new AppError(
-      400,
-      'FUTURE_DATE_NOT_ALLOWED',
-      `Report date cannot be in the future (today is ${today}).`,
-    );
+    throw new AppError(400, 'FUTURE_DATE_NOT_ALLOWED', 'Date cannot be in the future.');
   }
   return effective;
 }
@@ -121,10 +117,10 @@ async function buildRangeReport(
            WHERE user_id = $1 AND reading_date BETWEEN $2 AND $3
            ORDER BY reading_date ASC,
              CASE time_slot
-               WHEN 'FASTING' THEN 1
-               WHEN 'BEFORE_LUNCH' THEN 2
-               WHEN 'BEFORE_DINNER' THEN 3
-               WHEN 'BEDTIME' THEN 4
+               WHEN 'MORNING_FASTING' THEN 1
+               WHEN 'AFTER_BREAKFAST' THEN 2
+               WHEN 'AFTER_LUNCH' THEN 3
+               WHEN 'AFTER_DINNER' THEN 4
              END ASC`,
           [userId, startDate, endDate],
         )
@@ -161,7 +157,7 @@ async function buildRangeReport(
   return {
     type,
     label,
-    unit: 'mg/dL',
+    unit: 'mg/dl',
     startDate,
     endDate,
     metrics: toMetrics(summaryResult.rows[0]),

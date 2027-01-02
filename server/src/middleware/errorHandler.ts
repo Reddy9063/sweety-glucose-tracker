@@ -59,7 +59,6 @@ export function errorHandler(
     return;
   }
 
-  // Handle malformed JSON bodies from express.json()
   if (
     typeof err === 'object' &&
     err !== null &&
@@ -75,10 +74,9 @@ export function errorHandler(
     return;
   }
 
-  // Handle known PostgreSQL error codes defensively
   if (typeof err === 'object' && err !== null && 'code' in err) {
-    const pgCode = (err as { code?: string }).code;
-    if (pgCode === '23505') {
+    const pgErr = err as { code?: string; message?: string };
+    if (pgErr.code === '23505') {
       res.status(409).json({
         error: {
           code: 'CONFLICT',
@@ -87,7 +85,16 @@ export function errorHandler(
       });
       return;
     }
-    if (pgCode === '22P02') {
+    if (pgErr.code === 'P0001' && pgErr.message?.includes('MAX_DAILY_READINGS_EXCEEDED')) {
+      res.status(409).json({
+        error: {
+          code: 'MAX_DAILY_READINGS',
+          message: 'You can add only 4 readings per day.',
+        },
+      });
+      return;
+    }
+    if (pgErr.code === '22P02') {
       res.status(400).json({
         error: {
           code: 'INVALID_INPUT',
@@ -96,11 +103,11 @@ export function errorHandler(
       });
       return;
     }
-    if (pgCode === '23514') {
+    if (pgErr.code === '23514') {
       res.status(400).json({
         error: {
           code: 'CONSTRAINT_VIOLATION',
-          message: 'Value violates allowed range or category rules.',
+          message: 'Value must be between 40 and 600 mg/dl.',
         },
       });
       return;

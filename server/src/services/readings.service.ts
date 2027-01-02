@@ -2,6 +2,8 @@ import { env } from '../config/env.js';
 import { pool } from '../db/pool.js';
 import { AppError } from '../middleware/errorHandler.js';
 import {
+  formatDuplicateSlotMessage,
+  MAX_READINGS_PER_DAY,
   TIME_SLOTS,
   TIME_SLOT_LABELS,
   type DailySlotEntry,
@@ -27,10 +29,10 @@ interface ReadingRow {
 
 const SLOT_ORDER_SQL = `
   CASE time_slot
-    WHEN 'FASTING' THEN 1
-    WHEN 'BEFORE_LUNCH' THEN 2
-    WHEN 'BEFORE_DINNER' THEN 3
-    WHEN 'BEDTIME' THEN 4
+    WHEN 'MORNING_FASTING' THEN 1
+    WHEN 'AFTER_BREAKFAST' THEN 2
+    WHEN 'AFTER_LUNCH' THEN 3
+    WHEN 'AFTER_DINNER' THEN 4
   END
 `;
 
@@ -49,21 +51,19 @@ export function mapReading(row: ReadingRow): GlucoseReading {
 function assertNotFutureDate(readingDate: string): void {
   const today = getTodayDateString(env.APP_TIMEZONE);
   if (isFutureDate(readingDate, today)) {
-    throw new AppError(
-      400,
-      'FUTURE_DATE_NOT_ALLOWED',
-      `Readings cannot be logged for a future date (today is ${today}).`,
-    );
+    throw new AppError(400, 'FUTURE_DATE_NOT_ALLOWED', 'Date cannot be in the future.');
   }
 }
 
-function handleDuplicateSlotError(error: unknown, readingDate: string, timeSlot: TimeSlot): never {
-  if (typeof error === 'object' && error !== null && 'code' in error && error.code === '23505') {
-    throw new AppError(
-      409,
-      'DUPLICATE_SLOT',
-      `A ${TIME_SLOT_LABELS[timeSlot]} reading for ${readingDate} already exists.`,
-    );
+function mapWriteError(error: unknown, timeSlot: TimeSlot): never {
+  if (typeof error === 'object' && error !== null && 'code' in error) {
+    const pgErr = error as { code?: string; message?: string };
+    if (pgErr.code === '23505') {
+      throw new AppError(409, 'DUPLICATE_SLOT', formatDuplicateSlotMessage(timeSlot));
+    }
+    if (pgErr.code === 'P0001' && pgErr.message?.includes('MAX_DAILY_READINGS_EXCEEDED')) {
+      throw new AppError(409, 'MAX_DAILY_READINGS', 'You can add only 4 readings per day.');
+    }
   }
   throw error;
 }
@@ -94,7 +94,9 @@ function buildFilterClauses(
   if (filters.search) {
     params.push(`%${filters.search}%`);
     const idx = params.length;
-    conditions.push(`(COALESCE(notes, '') ILIKE $${idx} OR CAST(value_mg_dl AS TEXT) LIKE $${idx} OR reading_date::TEXT LIKE $${idx})`);
+    conditions.push(
+      `(COALESCE(notes, '') ILIKE $${idx} OR CAST(value_mg_dl AS TEXT) LIKE $${idx} OR reading_date::TEXT LIKE $${idx})`,
+    );
   }
 
   return {
@@ -208,16 +210,50 @@ export async function createReading(
 ): Promise<GlucoseReading> {
   assertNotFutureDate(input.readingDate);
 
+  const client = await pool.connect();
   try {
-    const result = await pool.query<ReadingRow>(
+    await client.query('BEGIN');
+    // Serialize concurrent inserts per (user, date) so daily limit and duplicate checks are atomic
+    await client.query('SELECT pg_advisory_xact_lock(hashtext($1))', [
+      `${userId}:${input.readingDate}`,
+    ]);
+
+    const dayCountResult = await client.query<{ count: string }>(
+      `SELECT COUNT(*)::TEXT AS count
+       FROM glucose_readings
+       WHERE user_id = $1 AND reading_date = $2`,
+      [userId, input.readingDate],
+    );
+    const dayCount = Number(dayCountResult.rows[0]?.count ?? 0);
+    if (dayCount >= MAX_READINGS_PER_DAY) {
+      throw new AppError(409, 'MAX_DAILY_READINGS', 'You can add only 4 readings per day.');
+    }
+
+    const dupResult = await client.query<{ id: string }>(
+      `SELECT id
+       FROM glucose_readings
+       WHERE user_id = $1 AND reading_date = $2 AND time_slot = $3`,
+      [userId, input.readingDate, input.timeSlot],
+    );
+    if (dupResult.rowCount && dupResult.rowCount > 0) {
+      throw new AppError(409, 'DUPLICATE_SLOT', formatDuplicateSlotMessage(input.timeSlot));
+    }
+
+    const result = await client.query<ReadingRow>(
       `INSERT INTO glucose_readings (user_id, reading_date, time_slot, value_mg_dl, notes)
        VALUES ($1, $2, $3, $4, $5)
        RETURNING id, reading_date, time_slot, value_mg_dl, notes, created_at, updated_at`,
       [userId, input.readingDate, input.timeSlot, input.valueMgDl, input.notes],
     );
+
+    await client.query('COMMIT');
     return mapReading(result.rows[0]!);
   } catch (error) {
-    handleDuplicateSlotError(error, input.readingDate, input.timeSlot);
+    await client.query('ROLLBACK');
+    if (error instanceof AppError) throw error;
+    mapWriteError(error, input.timeSlot);
+  } finally {
+    client.release();
   }
 }
 
@@ -226,17 +262,55 @@ export async function updateReading(
   readingId: string,
   input: UpdateReadingInput,
 ): Promise<GlucoseReading> {
-  const existing = await getReadingById(userId, readingId);
-
-  const nextDate = input.readingDate ?? existing.readingDate;
-  const nextSlot = input.timeSlot ?? existing.timeSlot;
-  const nextValue = input.valueMgDl ?? existing.valueMgDl;
-  const nextNotes = input.notes !== undefined ? input.notes : existing.notes;
-
-  assertNotFutureDate(nextDate);
-
+  const client = await pool.connect();
+  let nextSlot: TimeSlot = 'MORNING_FASTING';
   try {
-    const result = await pool.query<ReadingRow>(
+    await client.query('BEGIN');
+
+    const existingResult = await client.query<ReadingRow>(
+      `SELECT id, reading_date, time_slot, value_mg_dl, notes, created_at, updated_at
+       FROM glucose_readings
+       WHERE id = $1 AND user_id = $2
+       FOR UPDATE`,
+      [readingId, userId],
+    );
+    const existingRow = existingResult.rows[0];
+    if (!existingRow) {
+      throw new AppError(404, 'READING_NOT_FOUND', 'Reading not found.');
+    }
+
+    const nextDate = input.readingDate ?? existingRow.reading_date;
+    nextSlot = input.timeSlot ?? existingRow.time_slot;
+    const nextValue = input.valueMgDl ?? existingRow.value_mg_dl;
+    const nextNotes = input.notes !== undefined ? input.notes : existingRow.notes;
+
+    assertNotFutureDate(nextDate);
+
+    await client.query('SELECT pg_advisory_xact_lock(hashtext($1))', [`${userId}:${nextDate}`]);
+
+    // Check max 4 per target date excluding the record being edited
+    const dayCountResult = await client.query<{ count: string }>(
+      `SELECT COUNT(*)::TEXT AS count
+       FROM glucose_readings
+       WHERE user_id = $1 AND reading_date = $2 AND id <> $3`,
+      [userId, nextDate, readingId],
+    );
+    if (Number(dayCountResult.rows[0]?.count ?? 0) >= MAX_READINGS_PER_DAY) {
+      throw new AppError(409, 'MAX_DAILY_READINGS', 'You can add only 4 readings per day.');
+    }
+
+    // Check duplicate slot excluding the record being edited
+    const dupResult = await client.query<{ id: string }>(
+      `SELECT id
+       FROM glucose_readings
+       WHERE user_id = $1 AND reading_date = $2 AND time_slot = $3 AND id <> $4`,
+      [userId, nextDate, nextSlot, readingId],
+    );
+    if (dupResult.rowCount && dupResult.rowCount > 0) {
+      throw new AppError(409, 'DUPLICATE_SLOT', formatDuplicateSlotMessage(nextSlot));
+    }
+
+    const result = await client.query<ReadingRow>(
       `UPDATE glucose_readings
        SET reading_date = $1,
            time_slot = $2,
@@ -246,9 +320,15 @@ export async function updateReading(
        RETURNING id, reading_date, time_slot, value_mg_dl, notes, created_at, updated_at`,
       [nextDate, nextSlot, nextValue, nextNotes, readingId, userId],
     );
+
+    await client.query('COMMIT');
     return mapReading(result.rows[0]!);
   } catch (error) {
-    handleDuplicateSlotError(error, nextDate, nextSlot);
+    await client.query('ROLLBACK');
+    if (error instanceof AppError) throw error;
+    mapWriteError(error, nextSlot);
+  } finally {
+    client.release();
   }
 }
 
@@ -265,7 +345,6 @@ export async function deleteReading(userId: string, readingId: string): Promise<
 function escapeCsvCell(raw: string | number | null): string {
   if (raw === null || raw === undefined) return '';
   let str = String(raw);
-  // Neutralize CSV formula injection in spreadsheet tools
   if (/^[=+\-@\t\r]/.test(str)) {
     str = `'${str}`;
   }
